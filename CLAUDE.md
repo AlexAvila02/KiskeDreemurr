@@ -40,6 +40,7 @@ Varios agentes de IA pueden trabajar en paralelo en esta carpeta. Sigue este flu
    - El hermano mayor de Ruben se llama **Angelo**.
    - Ambientación en el **mundo exterior** de un reino abandonado (`pradera`, `bosque`, `montana`, `castillo`).
    - Estilo visual: **animación tradicional a mano tipo años 50** (contornos de tinta marrón `#3a2416`, formas redondeadas, *squash & stretch*, fondos pintados y paleta de enemigos acorde a cada zona).
+   - Se muestra en **pixel art** (pedido del usuario, 23/12): se sigue dibujando con vectores y `js/pixel-art.js` convierte cada cuadro. Ver `MAPA.md` → "Pixel art".
 
 ---
 

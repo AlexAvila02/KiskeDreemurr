@@ -42,6 +42,7 @@ window.GameHooks = window.GameHooks || {};
 | `onEnemyTarget` | `(game, enemy) → objeto` | A quién persigue y ataca cada enemigo este cuadro (`{x, y, width, height, takeDamage}`). Sin respuesta → `game.player`. Lo usa el multijugador (jugador más cercano). |
 | `onPlayerFall` | `(game) → true` | Ruben cayó al vacío. Devolver `true` consume la muerte (los abismos de `abyss.js` lo llevan a una gruta). |
 | `onRenderWorld` | `(game, ctx, cam)` | Dibujo en coordenadas del mundo, por delante de Ruben. Para dibujar **detrás** de Ruben usá la capa `world` de `AnimationRegistry.registerLayer`. |
+| `onAfterRender` | `(game, ctx)` | Cuadro completamente dibujado en `#gameCanvas`. Lo usa `pixel-art.js` para convertirlo. |
 
 Orden de un cuadro (`main.update`): `onBeforeUpdate` → [si corre: `onFreezeInput` →
 `player.update` → `onAfterPlayerUpdate` → notas (`onKeepDialog`) → salidas (`onBlockExits`)
@@ -97,6 +98,7 @@ Si una flecha dice "→ usa X", X tiene que cargarse antes.
 | `memories.js` | Claude | Recuerdos de Ruben: al aprender un elemento (viento, agua) muestra un recuerdo con Angelo (viñeta sepia y líneas que avanzan solas, sin bloquear). Elemento nuevo = una entrada en `MEMORIES` | `Memories` |
 | `multiplayer.js` | Claude | Cooperativo hasta 4 (PeerJS/WebRTC, CDN): anfitrión = servidor de enemigos, mundo y sala; los demás se dibujan como Ruben con su color · `Multiplayer.others()` = los demás de esta sala | `Multiplayer` |
 | `coop-elements.js` | Claude | Viento y agua entre jugadores: el viento de un compañero te arrastra (jalar) o te empuja (soplar), sus bolas de agua te empapan; dibuja el agua ajena (revienta en enemigos y moja a los maestros) y pasa el viento ajeno a `wind-pull.js`. Escribe `player.windHit` (pose en `player.js`) → usa `WindPull.netState/setRemotes/forceFrom`, `WaterControl.netState/shots`, `WaterCore` | `CoopElements` |
+| `pixel-art.js` + `css/pixel-art.css` | Claude | Estilo pixel art (por defecto; se cambia en OPCIONES → ESTILO, guardado `ruben_estilo_v1`). Convierte cada cuadro a 320×180 (celdas de 3 px) con un solo tratamiento de color (`grade`) y paleta fija de 64, en un canvas encima de `#gameCanvas` (WebGL; 2D de respaldo). Reemplaza `fillText/strokeText/measureText` **solo en `game.ctx`** por una letra de píxeles. Lienzos sueltos: `PixelArt.pixelate(canvas)`. Figuras: `PixelArt.sprite(...)` (contorno, luz y sombra), `.eyes(...)`, `.stamp(...)`. Redondear a la cuadrícula: `PixelArt.snap(v)` | `PixelArt` · hook `onAfterRender` |
 | `main.js` | ambos | Bucle, cámara, entradas, GameHooks | `Game`, `gameInstance` |
 
 ## Ruben (player.js): APIs para habilidades y estadísticas
@@ -104,6 +106,16 @@ Si una flecha dice "→ usa X", X tiene que cargarse antes.
 - **Pose del brazo extendido**: `player.setArmPose(fuente, pose 0..1, ángulo)` (fuentes: `'wind'`, `'water'`). Cada habilidad escribe la suya cada cuadro y `player.armPose()` devuelve la más fuerte; el orden de los hooks no importa.
 - **Modificadores** `player.mods`: `attackDamage`, `attackCooldown`, `attackRange` (alcance del tajo), `throwDamage`, `throwSpeed`, `throwLift`, `hurtInvuln`, `blockChance`. Los ajusta el Diario (`journal.js → applyPassives`) según las estadísticas (daño, velocidad de ataque, defensa = `blockChance`); `player.js` los usa al atacar, lanzar y recibir daño (`takeDamage` puede bloquear el golpe). La velocidad de movimiento se aplica directo a `player.speed`. Nadie envuelve los métodos del jugador.
 - **Equipo visible** `player.gear = { weapon, outfit }` (ids de `WEAPON_LOOKS` / `OUTFIT_LOOKS` en `player.js`): lo escribe el Diario (`applyPassives`) según lo equipado y el multijugador lo copia a los fantasmas. Para un arma o prenda nueva: su look en `player.js` y el objeto en `journal.js` (`ITEMS`, `ICONS`, `EQUIP` con `slot: 'weapon'|'outfit'` y `look`). Las estadísticas solo suben con objetos (los maestros ya no entrenan).
+
+## Pixel art: qué tener en cuenta al dibujar algo nuevo
+
+- Se dibuja igual que siempre (vectores en 960×540): la conversión es automática. Un detalle de menos de 3 px se pierde.
+- Texto dentro del canvas: usar `ctx.fillText` normal. Si aparece un carácter que la letra no tiene, agregarlo en `G` (`pixel-art.js`).
+- Entidades nuevas en `main.js`: dibujarlas con `renderSnapped`. La cámara de dibujo ya viene alineada a la cuadrícula.
+- Personajes, bichos, vecinos u objetos que dibuje otro archivo: envolver el dibujo en `PixelArt.sprite(ctx, x, y, ancho, alto, (c) => dibujar(c))` (caja en pantalla con margen; lo que se salga se corta). Usar el `c` que recibe, no `ctx`. Les pone el mismo contorno, luz y sombra que a Ruben. Mantener la caja chica: el costo crece con su tamaño.
+- Ojos: `if (!(window.PixelArt && PixelArt.eyes(ctx, x, y, 'side'|'pair'|'dot'|'shut'|'wide', mira))) { ...ojo en vector... }`. Los ojos dibujados a mano se embarran a esta escala.
+- Ventanas nuevas: usar los marcos `--px-panel`, `--px-papel`, `--px-boton`, `--px-boton-si`, `--px-casilla` de `css/pixel-art.css` (no cambian el tamaño de nada). No inventar otros bordes.
+- Lienzos fuera del juego (ventanas): llamar a `PixelArt.pixelate(canvas, 3)` después de dibujar. Interfaz HTML: reglas bajo `html.pixel-art` en `css/pixel-art.css`.
 
 ## Multijugador (multiplayer.js)
 
