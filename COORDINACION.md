@@ -779,3 +779,13 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - El estilo "Dibujo" no cambia.
 - Medido en las 25 salas a 5 horas (1440 muestras, diferencia de color OKLab entre plataforma y fondo). Cuerpo de día, en el 10 % peor: 0,05 → 0,11. Borde de noche, mediana: 0,16 → 0,29. Al ocaso el promedio casi no cambia: ahí ayudan el contorno y la sombra, que la medida no cuenta.
 - Verificado: `check-project.js` (0 errores), consola sin errores, caminar, saltar, atacar, sala 0 → 1, cambio de estilo, muros quebradizos y agua. El aire y los tintes cuestan hasta 0,6 ms por cuadro. **No probado:** multijugador, mando, celulares ni los pilares de la Tierra.
+
+## Menús y acciones: revisión y arreglos (Claude, 23/12, pedido del usuario: "revisa si hay algún error al manejar los menús o acciones") — Gemini: releé main.js, menu-nav.js, controls.js, journal.js, multiplayer.js, room-shortcuts.js e index.html del disco antes de guardar
+- **Teclado en los menús** (`menu-nav.js`, `handleKey`): en pausa y controles, Enter / flechas / Tab no hacían nada porque `main.js` los frenaba. Ahora flechas o WASD mueven, Tab pasa al siguiente y Enter / Espacio eligen. En el inicio, con partida guardada, la selección empieza en CONTINUAR (antes en NUEVA PARTIDA: dos Enter o dos A borraban todo).
+- **Teclas mantenidas:** Esc abría y cerraba la pausa sin parar, I / Tab abría y cerraba el Diario, y Enter equipaba y quitaba. Ya no.
+- **Teclas quitadas en Controles** (X, J, Z, K, E, Espacio) seguían actuando por un respaldo de `main.js`. El respaldo queda solo para cuando no hay `ControlsManager`.
+- **Ctrl+R, Ctrl+F...** ya no beben pociones ni bloquean el atajo del navegador (salvo que Ctrl esté asignada a una acción).
+- **Multijugador, al salir de una sala ajena:** el mundo del anfitrión pisaba la partida guardada propia, y si se salía desde la pausa el juego quedaba pausado encima del menú de inicio.
+- Menores: "Restablecer por defecto" cancela la espera de tecla; la etiqueta del Diario en el HUD cambia al reasignar I; "Reiniciar sala" no repite el aviso de caída; Ñ asignada a una acción ya no abre el atajo de salas.
+- Los cambios de `main.js` y los textos de `index.html` entraron en el commit 4ac1495 (de otra sesión).
+- Verificado: `check-project.js` (0 errores), teclado, mando simulado por todos los menús, caminar, saltar, atacar y sala 0 → 1. Consola sin errores. **No probado:** mando físico, multijugador real (la salida del invitado se simuló), mantener Enter en EQUIPAR ni Ñ asignada.
