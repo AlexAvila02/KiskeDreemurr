@@ -113,6 +113,8 @@ Si una flecha dice "→ usa X", X tiene que cargarse antes.
 - Texto dentro del canvas: usar `ctx.fillText` normal. Si aparece un carácter que la letra no tiene, agregarlo en `G` (`pixel-art.js`).
 - Entidades nuevas en `main.js`: dibujarlas con `renderSnapped`. La cámara de dibujo ya viene alineada a la cuadrícula.
 - Personajes, bichos, vecinos u objetos que dibuje otro archivo: envolver el dibujo en `PixelArt.sprite(ctx, x, y, ancho, alto, (c) => dibujar(c))` (caja en pantalla con margen; lo que se salga se corta). Usar el `c` que recibe, no `ctx`. Les pone el mismo contorno, luz y sombra que a Ruben. Mantener la caja chica: el costo crece con su tamaño.
+- **Contraste fondo / juego:** el paisaje es claro, frío y con poco detalle (`CodeArt.renderDepthVeil`, lo llama `world.js` después del fondo); el terreno es oscuro, cálido y con filo de luz (paleta `PIXEL` y `PixelArt.terrain()` en `terrain-art.js`). No usar malvas en plataformas ni marrones o verdes de terreno en el fondo.
+- **Luz de la hora con pixel art:** `renderTimeOfDayTint` se aplica dos veces, 0,32 sobre el terreno y 0,16 al final, para que los personajes se tiñan menos. En las grutas la oscuridad va detrás del terreno.
 - Ojos: `if (!(window.PixelArt && PixelArt.eyes(ctx, x, y, 'side'|'pair'|'dot'|'shut'|'wide', mira))) { ...ojo en vector... }`. Los ojos dibujados a mano se embarran a esta escala.
 - Ventanas nuevas: usar los marcos `--px-panel`, `--px-papel`, `--px-boton`, `--px-boton-si`, `--px-casilla` de `css/pixel-art.css` (no cambian el tamaño de nada). No inventar otros bordes.
 - Lienzos fuera del juego (ventanas): llamar a `PixelArt.pixelate(canvas, 3)` después de dibujar. Interfaz HTML: reglas bajo `html.pixel-art` en `css/pixel-art.css`.

@@ -771,3 +771,11 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - **Interfaz:** un solo juego de marcos (madera con esquinas doradas, papel, botones y casilleros) en menús, diálogos, HUD, Diario, mapa y multijugador.
 - El estilo "Dibujo" sigue igual que antes.
 - Rendimiento: dibujar la sala más cargada (23) pasa de 2,3 a 5,9 ms por cuadro. Playtest de Claude: moverse, saltar, atacar, morir, cambiar de sala, hablar, ventanas, 23 salas de día y de noche. Sin probar: multijugador, mando y celular.
+
+### Pixel art: más contraste entre fondo y plataformas (Claude, 23/12, el usuario: "le falta contraste entre el fondo y las plataformas, no se nota donde está mi personaje") — Gemini: releé code-art-engine.js, terrain-art.js, pixel-art.js, world.js, main.js, abyss.js e index.html del disco antes de guardar
+- **Fondo:** `CodeArt.renderDepthVeil()` (nuevo) pone aire malva de día y azul de noche sobre la tierra lejana. La tierra del paisaje va hacia el malva para no repetir los ocres del terreno.
+- **Terreno:** paleta propia por zona con pixel art (`PIXEL` en `terrain-art.js`) y `PixelArt.terrain()` (nuevo): contorno de tinta de 1 celda, filo claro donde se pisa, base oscura y sombra caída. Se calcula una vez por plataforma. Las alfombras del castillo llevan ribete dorado.
+- **Personajes:** la luz de la hora los tiñe menos que al terreno. En las grutas la oscuridad quedó detrás de las plataformas.
+- El estilo "Dibujo" no cambia.
+- Medido en las 25 salas a 5 horas (1440 muestras, diferencia de color OKLab entre plataforma y fondo). Cuerpo de día, en el 10 % peor: 0,05 → 0,11. Borde de noche, mediana: 0,16 → 0,29. Al ocaso el promedio casi no cambia: ahí ayudan el contorno y la sombra, que la medida no cuenta.
+- Verificado: `check-project.js` (0 errores), consola sin errores, caminar, saltar, atacar, sala 0 → 1, cambio de estilo, muros quebradizos y agua. El aire y los tintes cuestan hasta 0,6 ms por cuadro. **No probado:** multijugador, mando, celulares ni los pilares de la Tierra.
