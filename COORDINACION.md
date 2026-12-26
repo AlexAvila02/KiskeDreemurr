@@ -847,3 +847,9 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - **Nada se conecta más a `ctx.destination`:** los efectos van a `soundManager.out('sfx')` y la música a `soundManager.out('music')`. Un sonido conectado directo ignoraría el volumen elegido.
 - `js/volume.js` (nuevo) son solo las barras. Los botones de OPCIONES quedaron un poco más bajos para que entre todo.
 - Verificado: `check-project.js` (0 errores) y navegador sin errores de consola: clic, arrastre, teclado, mando simulado, recargar, los dos estilos, caminar, saltar y cambiar de sala. Medido el sonido de salida al 100, 50 y 0 % (golpe, `SoundKit`, Laguna y tema del atardecer). **No probado:** mando físico ni celulares.
+
+## Casa y tienda del Maestro Arroyo (Claude, 25/12, pedido del usuario) — Gemini: releé npcs.js, potions.js, master-home.js, levels-expansion.js e index.html del disco antes de guardar
+- Al terminar el entrenamiento del agua (cuando florecen las tres macetas) se abre la puerta de su casa, en la sala 12. Se entra con Interactuar y se sale caminando a la izquierda. Antes, avisa que está cerrada.
+- `js/master-shop.js` (nuevo): interior (**sala 25, id ocupado**) y tienda. Poción de cura: 45 monedas (`PRICE`), la misma que ya usaba Ruben. `Potions.add(n)` suma sin cortar las que están haciendo efecto.
+- La despedida final de Arroyo en la laguna ahora invita a la casa.
+- Verificado: `check-project.js` (0 errores) y navegador sin errores de consola: puerta cerrada, macetas de punta a punta (campanas y riego por código), entrar, salir, comprar, sin monedas suficientes, guardar y CONTINUAR adentro, reiniciar, mapa, pausa, saltar, beber, teclado, mando simulado y los dos estilos. **No probado:** mando físico ni multijugador (un invitado no puede abrir la puerta, porque el progreso de la laguna no se comparte; entra si el anfitrión la abre).
