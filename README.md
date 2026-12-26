@@ -32,7 +32,8 @@ No requiere instalar Node.js ni configurar servidores:
 - **Doble Salto Místico**: Permite superar los riscos y barrancos del reino, generando destellos y sonido resonante.
 - **Combate y Defensa con Entorno**:
   - Ataque cuerpo a cuerpo con arco luminoso de corte y retroceso (*recoil*).
-  - Agarre y lanzamiento de piedras o restos caídos de los enemigos para daño a distancia.
+  - Agarre y lanzamiento de piedras para daño a distancia.
+  - Los enemigos sueltan entre 12 y 21 monedas al morir.
 - **Exploración No Lineal y Backtracking**:
   - **Zona 0: Praderas del Reino Caído**: Punto de partida con notas de Angelo y primeros enemigos.
   - **Zona 1: El Portón Norte**: Gran portón cerrado que separa las praderas del bosque; requiere la llave del molino.

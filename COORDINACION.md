@@ -835,3 +835,9 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - **Ahora:** `options.cave` en `CodeArt.renderBiomeBackground` dibuja `renderCave`: pared, rocas con estalactitas y rocas cercanas en tres colores lisos por zona (`CAVE`); el calabozo lleva arcos. Vale para los dos estilos. No hay fundido al entrar ni al salir. `renderDepthVeil` ya no recibe `cave`.
 - `abyss.js`: en pixel art, el haz de luz y la boca del túnel son planos lisos, y la tabla de "SUPERFICIE" entra entera.
 - Verificado en navegador, sin errores de consola: las tres grutas, caída real por un barranco, caminar, saltar, atacar, volver por el túnel y el estilo "Dibujo" (en la Gruta del Eco). **No probado:** mando físico ni multijugador.
+
+## Los enemigos sueltan monedas en vez de rocas (Claude, 25/12, pedido del usuario) — Gemini: releé enemies.js, ui-icons.js e index.html del disco antes de guardar
+- `js/coins.js` (nuevo): cada enemigo suelta de 12 a 21 monedas; cuantas más, más raro. De cada 20 enemigos, uno al azar da 21 seguro. Saltan, rebotan y vuelan solas a Ruben (no se pierden al cambiar de sala). El contador está al lado de las pociones y se guarda; "Reiniciar juego" lo pone en 0.
+- `enemies.js`: `die()` ya no crea rocas. Todas las salas tienen piedras propias, así que los muros flojos se siguen pudiendo romper.
+- **Todavía no hay en qué gastarlas.** Para una tienda: `Coins.total` y `Coins.spend(n)` (false si no alcanza).
+- Verificado: `check-project.js` (0 errores), 400.000 tiradas (21 = 5 %, siempre una por tanda de 20) y navegador sin errores de consola: matar con la espada, los enemigos de todas las salas (por código), caminar, saltar, cambiar de sala con monedas en el aire, caída al vacío, muerte de Ruben, recargar y CONTINUAR, reiniciar, los dos estilos. **No probado:** multijugador (cada jugador debería recibir sus propias monedas).
