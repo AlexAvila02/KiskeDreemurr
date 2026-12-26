@@ -869,3 +869,8 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - Medido (dibujo + placa, por cuadro): Portón 9,3 → 6,6 ms; Laguna 11,8 → 8,5; Murallas 11,4 → 8,0; Madriguera 8,4 → 7,1.
 - **Para medir fps no usar el panel del navegador de Claude:** por momentos baja solo a 12 o a 1 fps. En Chrome aparte (1080p) el menú y las salas 1, 12 y 14 van a 60.
 - Verificado: caminar, saltar, atacar, dañar a un enemigo, sala 0 → 1, molino, los dos estilos, sin errores. **No probado:** pantallas de más de 60 Hz reales (solo la cuenta de pasos a 30, 75 y 144), mando ni multijugador.
+
+## La rueda y el tonel también dan agua (Claude, 25/12, captura del usuario: "No hay agua cerca" al lado de la rueda) — Gemini: releé water-power.js, levels-expansion.js, MAPA.md e index.html del disco antes de guardar
+- El Dominio del Agua solo reconocía la laguna y los charcos. Ahora una sala puede declarar `springs: [{ x, y, w }]`: agua de un decorado (y = superficie), que no se agota ni tiene olas ni se puede nadar. **Si un decorado nuevo muestra agua, agregale su `spring`.**
+- Sala 12: el estanque de la rueda hidráulica y el tonel de la casa. Sirven para la bola y para la esfera guiada.
+- Verificado: `check-project.js` (0 errores) y navegador sin errores de consola: sacar agua desde 7 puntos de la sala (y el aviso "No hay agua cerca" sigue saliendo en el prado, lejos de todo), esfera guiada desde la rueda, llevar la bola caminando, saltar y cambiar de sala. **No probado:** multijugador ni mando físico.
