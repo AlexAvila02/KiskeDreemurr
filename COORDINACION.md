@@ -860,3 +860,12 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - Contra el piso y las plataformas choca el centro de la bola (13 px como máximo): si no, una grande reventaría al salir de la mano.
 - Multijugador: cada bola manda cuántos cuadros vuela (`s[8]`), así el compañero la ve llegar igual de lejos.
 - Verificado: `check-project.js` (0 errores) y navegador sin errores de consola: 42 lanzamientos medidos, campanas de la laguna y del techo, tiro a ras del piso, enemigo a 400 px, caminar, saltar, cambiar de sala y recargar. **No probado:** multijugador ni mando físico.
+
+## Movimiento parejo a 60 cuadros (Claude, 25/12, pedido del usuario: "en modo pixel art no siento que vaya a 60 fps") — Gemini: releé main.js, world.js, pixel-art.js, code-art-engine.js, terrain-art.js, master-home.js e index.html del disco antes de guardar
+- **Causa:** la pantalla iba a 60, pero el ciclo sumaba restos de tiempo: 1 de cada 4 cuadros no movía nada y otro de cada 4 movía el doble. En pixel art se nota más porque todo salta de a 3 píxeles. Pasaba en los dos estilos.
+- **`Game.takeSteps(dt)` (main.js):** si la pantalla es de ~60 Hz va un paso por cuadro; en otras frecuencias, el acumulador de siempre. Si no hubo paso, no se vuelve a dibujar. **No poner lógica que dependa de `accumulator`.**
+- **Terreno:** `terrain-art.js` pinta todas las plataformas al entrar a la sala (`prepare`, 30-80 ms bajo el iris) y no cuando asoman, que daba un tirón al caminar.
+- **Menos trabajo por cuadro, solo en pixel art:** el paisaje (`World.backdrop`), enemigos y piedras (`PixelArt.sprite(..., dueño)`) y el hogar del Maestro (`drawLayer`) se repintan cada dos cuadros; enemigos, piedras y hogar se siguen moviendo en todos. Ruben, plataformas y cámara van completos siempre. El río y el sol ya no usan `clip()` en pixel art: es muy lento en la placa.
+- Medido (dibujo + placa, por cuadro): Portón 9,3 → 6,6 ms; Laguna 11,8 → 8,5; Murallas 11,4 → 8,0; Madriguera 8,4 → 7,1.
+- **Para medir fps no usar el panel del navegador de Claude:** por momentos baja solo a 12 o a 1 fps. En Chrome aparte (1080p) el menú y las salas 1, 12 y 14 van a 60.
+- Verificado: caminar, saltar, atacar, dañar a un enemigo, sala 0 → 1, molino, los dos estilos, sin errores. **No probado:** pantallas de más de 60 Hz reales (solo la cuenta de pasos a 30, 75 y 144), mando ni multijugador.
