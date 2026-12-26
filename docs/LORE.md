@@ -29,7 +29,7 @@ Las notas son el hilo del misterio y el reemplazo natural del "Códice Antiguo" 
 
 ### Los recuerdos devuelven los poderes
 Ruben **perdió la memoria**. Los poderes elementales no se "ganan": se **recuerdan**. Una carta especial de Angelo (o la lección de un maestro) le devuelve un pedazo de su pasado, y con ese recuerdo vuelve a saber usar el elemento. El juego termina cuando Ruben aprende el último elemento y **recuerda todo su pasado**, que está ligado a la búsqueda de Angelo.
-- *En el juego:* `js/memories.js` muestra el recuerdo (viñeta sepia y tres líneas) al aprender viento o agua.
+- *En el juego:* `js/memories.js` muestra el recuerdo (tinte sepia y dos líneas cortas) al aprender viento o agua.
 
 ### Orden de los elementos
 1. **Viento** — el que recomiendan los sabios para empezar: nos rodea a todos, y hasta quien agita una mano ya lo está empujando. Además está en los otros tres (el fuego necesita aire, el agua lo lleva dentro, la tierra en parte también). *En el juego: carta azul de Angelo en la sala 1.*
