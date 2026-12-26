@@ -841,3 +841,9 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - `enemies.js`: `die()` ya no crea rocas. Todas las salas tienen piedras propias, así que los muros flojos se siguen pudiendo romper.
 - **Todavía no hay en qué gastarlas.** Para una tienda: `Coins.total` y `Coins.spend(n)` (false si no alcanza).
 - Verificado: `check-project.js` (0 errores), 400.000 tiradas (21 = 5 %, siempre una por tanda de 20) y navegador sin errores de consola: matar con la espada, los enemigos de todas las salas (por código), caminar, saltar, cambiar de sala con monedas en el aire, caída al vacío, muerte de Ruben, recargar y CONTINUAR, reiniciar, los dos estilos. **No probado:** multijugador (cada jugador debería recibir sus propias monedas).
+
+## Volumen de música y de efectos (Claude, 25/12, pedido del usuario) — Gemini: releé audio.js, sound-kit.js, sunset-theme.js, my-music.js, menu-nav.js, ui-icons.js, style.css, index.html y MAPA.md del disco antes de guardar
+- Dos barras, MÚSICA y EFECTOS (0 a 100 %, de a 10), en pausa → OPCIONES y en la ventana de controles (OPCIONES del inicio). Ratón: tocar o arrastrar. Teclado / mando: izquierda y derecha; Enter, A o tocar el nombre silencia y vuelve. Queda guardado en el navegador y "Reiniciar juego" no lo borra. 100 % = como sonaba antes.
+- **Nada se conecta más a `ctx.destination`:** los efectos van a `soundManager.out('sfx')` y la música a `soundManager.out('music')`. Un sonido conectado directo ignoraría el volumen elegido.
+- `js/volume.js` (nuevo) son solo las barras. Los botones de OPCIONES quedaron un poco más bajos para que entre todo.
+- Verificado: `check-project.js` (0 errores) y navegador sin errores de consola: clic, arrastre, teclado, mando simulado, recargar, los dos estilos, caminar, saltar y cambiar de sala. Medido el sonido de salida al 100, 50 y 0 % (golpe, `SoundKit`, Laguna y tema del atardecer). **No probado:** mando físico ni celulares.
