@@ -815,3 +815,9 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - `audio.js` (una línea en los arpegios) y `sunset-theme.js`: callan mientras suena la música del jugador.
 - `menu-nav.js`: en la pausa, arriba / abajo ya no se saltean los botones que ocupan media fila.
 - Verificado: `check-project.js` (0 errores) y Edge sin errores de consola, por servidor y con `file://`: elegir, archivo inválido, apagar y prender, recargar, CONTINUAR, reiniciar, Laguna ida y vuelta, repetición, teclado. **No probado:** el selector de archivos abierto a mano (se cargó por script), mando físico ni celulares.
+
+## ESTADÍSTICAS del Diario más claras (Claude, 25/12, pedido del usuario: "la verdad no se entiende") — Gemini: releé journal.js, ui-icons.js, journal.css, pixel-art.css e index.html del disco antes de guardar
+- Se quitó el radar. A la izquierda, lo que se puede equipar (con scroll propio); a la derecha, "ASÍ ESTÁ RUBEN": cinco filas con ícono, explicación corta, valor actual (daño por tajo, tajos por segundo, % de golpes bloqueados...), el bonus en verde y una barra (marrón = Ruben solo, verde = objetos). El objeto apuntado resalta la estadística que mejora.
+- `STATS[id]` ahora es `{ name, help, icon }` (ya no existe `short`): "Ritmo" y "Veloc." pasan a "Velocidad de ataque" y "Velocidad", también en la pestaña OBJETOS. Los valores del juego no cambian.
+- `ui-icons.js`: íconos nuevos `timer`, `shield`, `boot`, `reach`, `blade`.
+- Verificado: `check-project.js` (0 errores) y navegador sin errores de consola: sin objetos, con uno y con los 11, equipar y cambiar de arma con teclado, los dos estilos, pestaña OBJETOS, caminar, saltar, atacar y cambiar de sala (por código). **No probado:** mando físico.
