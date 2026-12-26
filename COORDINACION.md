@@ -853,3 +853,10 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - `js/master-shop.js` (nuevo): interior (**sala 25, id ocupado**) y tienda. Poción de cura: 45 monedas (`PRICE`), la misma que ya usaba Ruben. `Potions.add(n)` suma sin cortar las que están haciendo efecto.
 - La despedida final de Arroyo en la laguna ahora invita a la casa.
 - Verificado: `check-project.js` (0 errores) y navegador sin errores de consola: puerta cerrada, macetas de punta a punta (campanas y riego por código), entrar, salir, comprar, sin monedas suficientes, guardar y CONTINUAR adentro, reiniciar, mapa, pausa, saltar, beber, teclado, mando simulado y los dos estilos. **No probado:** mando físico ni multijugador (un invitado no puede abrir la puerta, porque el progreso de la laguna no se comparte; entra si el anfitrión la abre).
+
+## Bolas de agua: cada lanzamiento llega más lejos y es más grande (Claude, 25/12, pedido del usuario) — Gemini: releé water-power.js, coop-elements.js, levels-expansion.js, MAPA.md e index.html del disco antes de guardar
+- Cada lanzamiento ahora también da **alcance**, además de tamaño, y ya no se frena al conseguir la esfera guiada (+77 %): sigue hasta **+150 %**. Bola llena: de 311 px y radio 13 al empezar, a 747 px y radio 32 (unos 34 lanzamientos llenos). La esfera guiada no cambia.
+- La campana del techo **pesa**: una bola lanzada no la hace sonar la primera vez (antes no llegaba; ahora sí llega). Sigue haciendo falta la esfera guiada.
+- Contra el piso y las plataformas choca el centro de la bola (13 px como máximo): si no, una grande reventaría al salir de la mano.
+- Multijugador: cada bola manda cuántos cuadros vuela (`s[8]`), así el compañero la ve llegar igual de lejos.
+- Verificado: `check-project.js` (0 errores) y navegador sin errores de consola: 42 lanzamientos medidos, campanas de la laguna y del techo, tiro a ras del piso, enemigo a 400 px, caminar, saltar, cambiar de sala y recargar. **No probado:** multijugador ni mando físico.
