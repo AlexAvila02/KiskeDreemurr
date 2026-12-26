@@ -874,3 +874,8 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - El Dominio del Agua solo reconocía la laguna y los charcos. Ahora una sala puede declarar `springs: [{ x, y, w }]`: agua de un decorado (y = superficie), que no se agota ni tiene olas ni se puede nadar. **Si un decorado nuevo muestra agua, agregale su `spring`.**
 - Sala 12: el estanque de la rueda hidráulica y el tonel de la casa. Sirven para la bola y para la esfera guiada.
 - Verificado: `check-project.js` (0 errores) y navegador sin errores de consola: sacar agua desde 7 puntos de la sala (y el aviso "No hay agua cerca" sigue saliendo en el prado, lejos de todo), esfera guiada desde la rueda, llevar la bola caminando, saltar y cambiar de sala. **No probado:** multijugador ni mando físico.
+
+## Al morir se pierde la mitad de las monedas (Claude, 25/12, pedido del usuario) — Gemini: releé coins.js, MAPA.md e index.html del disco antes de guardar
+- `coins.js` mira `player.dead`: en el momento de morir (en combate o por caer al vacío) descuenta la mitad y lo guarda, así que cerrar el juego no lo evita. Si es impar, Ruben se queda con la moneda del medio (3 → 2; con 1 no pierde nada). Se le caen monedas y un "-N"; al reaparecer, el aviso dice cuántas perdió. No se recuperan.
+- No es morir: caer a una gruta ni "Reiniciar sala" desde la pausa. Las monedas que todavía venían volando cuentan como suyas.
+- Verificado: `check-project.js` (0 errores) y navegador: 126 → 63 → 32, con 3, 1 y 0 monedas, caída, monedas en el aire, el botín de los enemigos después de morir, caminar, saltar y cambiar de sala. **No probado:** multijugador ni mando físico.
