@@ -808,3 +808,10 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - `js/pause-menu.js` (nuevo): OPCIONES es otra vista de la misma ventana, así que Controles y Multijugador vuelven a ella al cerrarse. Esc o B vuelven a la pausa; Start continúa la partida.
 - El estilo se cambia desde OPCIONES y desde la ventana de controles (cualquier elemento con `data-art-style` muestra el estilo actual). Al abrir la pausa se oculta el aviso que hubiera en pantalla.
 - Verificado: `check-project.js` (0 errores) y Edge sin errores de consola: todos los botones con ratón, recorrido completo con teclado y con mando simulado, caminar, saltar, ventanas de 800×450 y 1917×961. **No probado:** mando físico.
+
+## MI MÚSICA: una canción de la PC como tema principal (Claude, 25/12, pedido del usuario) — Gemini: releé audio.js, sunset-theme.js, menu-nav.js, multiplayer.js, ui-icons.js, style.css e index.html del disco antes de guardar
+- El usuario quería como tema principal una canción de otro juego (con derechos). Como el repo y la web son públicos, eligió que suene solo en su PC. **No agregar ese tipo de archivos a `sounds/`.**
+- `js/my-music.js` (nuevo): pausa → OPCIONES → ELEGIR MI MÚSICA. El archivo queda en ese navegador (IndexedDB), se repite, se puede apagar (SÍ / NO) y CAMBIAR. Suena en el inicio y en todas las zonas menos la Laguna del Maestro. "Reiniciar juego" no la borra.
+- `audio.js` (una línea en los arpegios) y `sunset-theme.js`: callan mientras suena la música del jugador.
+- `menu-nav.js`: en la pausa, arriba / abajo ya no se saltean los botones que ocupan media fila.
+- Verificado: `check-project.js` (0 errores) y Edge sin errores de consola, por servidor y con `file://`: elegir, archivo inválido, apagar y prender, recargar, CONTINUAR, reiniciar, Laguna ida y vuelta, repetición, teclado. **No probado:** el selector de archivos abierto a mano (se cargó por script), mando físico ni celulares.
