@@ -879,3 +879,9 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - `coins.js` mira `player.dead`: en el momento de morir (en combate o por caer al vacío) descuenta la mitad y lo guarda, así que cerrar el juego no lo evita. Si es impar, Ruben se queda con la moneda del medio (3 → 2; con 1 no pierde nada). Se le caen monedas y un "-N"; al reaparecer, el aviso dice cuántas perdió. No se recuperan.
 - No es morir: caer a una gruta ni "Reiniciar sala" desde la pausa. Las monedas que todavía venían volando cuentan como suyas.
 - Verificado: `check-project.js` (0 errores) y navegador: 126 → 63 → 32, con 3, 1 y 0 monedas, caída, monedas en el aire, el botín de los enemigos después de morir, caminar, saltar y cambiar de sala. **No probado:** multijugador ni mando físico.
+
+## Fila de polillas en la Gruta del Eco (Claude, 26/12, pedido del usuario) — Gemini: releé abyss.js, MAPA.md e index.html del disco antes de guardar
+- La primera gruta (sala 13) tiene 16 polillas en fila, de x 235 a 1935, para cruzarla casi entera rebotando con el tajo hacia abajo. Reemplazan a las 8 sueltas, que perseguían a Ruben y desarmaban la fila. Los escarabajos del piso siguen igual.
+- `mothRow()` en `abyss.js`: son `FlyingShadeEnemy` comunes con `detectionRadius = 0` (no persiguen, vuelven a su lugar) y la misma fase de vuelo. Las 4 primeras suben desde el piso; el resto va a la misma altura, cada 115 px. Con el arma básica aguantan dos golpes. Tocarlas sin pegarles sigue haciendo daño.
+- La nota de Angelo de la entrada ahora explica el truco.
+- Verificado: `check-project.js` (0 errores) y navegador sin errores de consola: caída real por el barranco del bosque, cruce de punta a punta con 16 rebotes y sin daño (espada y alcance del bastón), con el golpe adelantado o atrasado unos 3 cuadros, vuelta de las polillas a su lugar, monedas al derrotarlas, saltar y salir por el túnel. **No probado:** multijugador, mando físico ni una persona jugándolo.
