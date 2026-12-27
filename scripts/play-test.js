@@ -1,0 +1,348 @@
+/**
+ * Prueba automática del juego (Claude): lo abre en un navegador sin ventana y lo juega.
+ *
+ *   node scripts/play-test.js              prueba esta carpeta
+ *   node scripts/play-test.js <carpeta>    prueba otra copia del juego (para comparar)
+ *   CHROME_PATH=<ejecutable>               si no encuentra Chrome ni Edge
+ *
+ * Complementa a check-project.js (sintaxis y salas). Revisa: menú, caminar, saltar, atacar,
+ * cambiar de sala, recorrer todas las salas dibujándolas en los dos estilos, monedas, muerte,
+ * guardar y CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
+ * Falla si aparece cualquier error de consola.
+ *
+ * No prueba: multijugador, mando, pantallas táctiles, sonido ni cómo se ve.
+ *
+ * Usa el Chrome o Edge instalado con un perfil temporal (no toca partidas ni pestañas del
+ * usuario) y el protocolo de depuración del navegador: sin npm. Necesita Node 22 o más nuevo.
+ */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawn } = require('child_process');
+const { pathToFileURL } = require('url');
+
+const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
+const LIMIT_MS = 90000;
+
+const BROWSERS = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'
+].filter(Boolean);
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let failures = 0;
+const open = new Set();   // navegadores abiertos por esta prueba
+
+// Cada parte corre en su propio navegador con su propio perfil, así van todas a la vez.
+// Lo que imprime se junta y sale entero al terminar. Emular la placa de video (WebGL) es lento:
+// solo la usa la parte de pixel art; las demás prueban de paso el respaldo sin WebGL.
+async function part(body) {
+  const out = [];
+  const title = (t) => out.push(`\n· ${t}`);
+  function check(name, pass, detail) {
+    if (pass) out.push(`  [OK] ${name}`);
+    else { failures++; out.push(`  [ERROR] ${name}${detail === undefined ? '' : ' → ' + JSON.stringify(detail)}`); }
+  }
+
+  // ---------------- navegador ----------------
+  let browser = null, profile = null, ws = null, nextId = 0;
+  const pending = new Map();
+  const consoleErrors = [];
+
+  async function openBrowser() {
+    const exe = BROWSERS.find((p) => fs.existsSync(p));
+    if (!exe) throw new Error('No encontré Chrome ni Edge. Indicalo con CHROME_PATH.');
+    profile = fs.mkdtempSync(path.join(os.tmpdir(), 'ruben-prueba-'));
+    browser = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+      '--no-first-run', '--disable-extensions', '--disable-background-networking', '--disable-component-update', '--no-default-browser-check', '--mute-audio', '--window-size=1280,760',
+      '--autoplay-policy=no-user-gesture-required', ...(body.webgl ? [] : ['--disable-gpu']), 'about:blank'], { stdio: 'ignore' });
+    const portFile = path.join(profile, 'DevToolsActivePort');
+    for (let i = 0; i < 150 && !(fs.existsSync(portFile) && fs.readFileSync(portFile, 'utf8').includes('\n')); i++) await wait(100);
+    const port = fs.readFileSync(portFile, 'utf8').split('\n')[0].trim();
+    const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+    ws = new WebSocket(pages.find((p) => p.type === 'page').webSocketDebuggerUrl);
+    await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = () => no(new Error('No pude conectarme al navegador')); });
+    ws.onmessage = (ev) => {
+      const m = JSON.parse(ev.data);
+      if (m.id) {
+        const p = pending.get(m.id);
+        pending.delete(m.id);
+        if (m.error) p.no(new Error(m.error.message)); else p.ok(m.result);
+      } else if (m.method === 'Runtime.exceptionThrown') {
+        const d = m.params.exceptionDetails;
+        consoleErrors.push((d.exception && d.exception.description) || d.text);
+      } else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') {
+        consoleErrors.push(m.params.args.map((a) => a.description || a.value).join(' '));
+      }
+    };
+    await send('Runtime.enable');
+    await send('Page.enable');
+    // Sin red: la prueba no depende de internet (letras de Google) y carga más rápido
+    await send('Network.enable');
+    await send('Network.setBlockedURLs', { urls: ['http://*', 'https://*'] });
+  }
+
+  function send(method, params = {}) {
+    return new Promise((ok, no) => {
+      const id = ++nextId;
+      pending.set(id, { ok, no });
+      ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+
+  async function run(code) {
+    const r = await send('Runtime.evaluate', { expression: `(() => { ${code} })()`, returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) {
+      const d = r.exceptionDetails;
+      throw new Error((d.exception && d.exception.description) || d.text);
+    }
+    return r.result.value;
+  }
+
+  const key = (code, down) => send('Input.dispatchKeyEvent', { type: down ? 'keyDown' : 'keyUp', code, key: code });
+
+  async function closeBrowser() {
+    try { if (ws) await Promise.race([send('Browser.close'), wait(2000)]); } catch (e) { /* ya cerrado */ }
+    // Solo el navegador que abrió esta prueba
+    if (browser && browser.exitCode === null) { await wait(300); browser.kill(); }
+    for (let i = 0; profile && i < 10; i++) {
+      try { fs.rmSync(profile, { recursive: true, force: true }); break; } catch (e) { await wait(200); }
+    }
+  }
+
+  // ---------------- el juego ----------------
+  // Abre el juego y espera al menú. Con el ciclo frenado, los cuadros los da la prueba:
+  // step(n) = n cuadros de lógica (y un dibujo al final), siempre igual en cualquier máquina.
+  async function openGame(freeze = true) {
+    await send('Page.navigate', { url: pathToFileURL(path.join(root, 'index.html')).href });
+    for (let i = 0; i < 200; i++) {
+      await wait(50);
+      const ready = await run('return document.readyState === "complete" && !!window.gameInstance').catch(() => false);
+      if (ready) break;
+      if (i === 199) throw new Error('El juego no terminó de cargar');
+    }
+    if (freeze) await freezeLoop();
+  }
+
+  function freezeLoop() {
+    return run(`
+      const g = window.gameInstance;
+      g.gameLoop = () => {};
+      window.step = (n) => { for (let i = 0; i < n; i++) g.update(g.STEP); g.render(); };
+    `);
+  }
+
+  const started = Date.now();
+  open.add(closeBrowser);
+  try {
+    await openBrowser();
+    await body({ openGame, freezeLoop, run, key, check, title });
+  } catch (e) {
+    failures++;
+    out.push(`  [ERROR] La prueba se cortó: ${e.stack || e.message}`);
+  }
+  check('Sin errores de consola', !consoleErrors.length, [...new Set(consoleErrors)].slice(0, 8));
+  await closeBrowser();
+  open.delete(closeBrowser);
+  console.log(out.join('\n') + `\n  (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+}
+
+const SAVES = 'JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([k]) => /^ruben_/.test(k))))';
+const STATE = `
+  const g = gameInstance;
+  return { room: g.world.currentRoomIndex, coins: Coins.total, keys: g.player.keys, key: !!g.world.rooms[2].keyItem.collected,
+    wind: WindPull.isUnlocked(), water: WaterControl.isLearned(), earth: EarthPower.isLearned() };`;
+
+async function playing({ openGame, freezeLoop, run, key, check, title }) {
+  title('Menú y movimiento');
+  await openGame(false);
+  await run(`window.__frames = 0; window.GameHooks.onAfterRender.push(() => { window.__frames++; });`);
+  await wait(700);
+  check('El ciclo del juego corre solo', (await run('return window.__frames')) > 5, await run('return window.__frames'));
+  await freezeLoop();
+  check('CONTINUAR apagado sin partida guardada', await run('return document.getElementById("btn-continue").disabled'));
+  await run('document.getElementById("btn-start").click(); step(60);');
+  check('NUEVA PARTIDA arranca', await run('return gameInstance.isPlaying && gameInstance.world.currentRoomIndex === 0'));
+
+  const x0 = await run('return gameInstance.player.x');
+  await key('ArrowRight', true);
+  await run('step(30)');
+  await key('ArrowRight', false);
+  const x1 = await run('step(30); return gameInstance.player.x');
+  check('Camina a la derecha y frena', x1 > x0 + 30 && (await run('step(5); return gameInstance.player.x')) === x1, { x0, x1 });
+
+  const y0 = await run('return gameInstance.player.y');
+  await key('Space', true);
+  const y1 = await run('step(12); return gameInstance.player.y');
+  await key('Space', false);
+  const land = await run('step(40); return { y: gameInstance.player.y, grounded: gameInstance.player.isGrounded }');
+  check('Salta y vuelve al suelo', y1 < y0 - 20 && land.grounded && Math.abs(land.y - y0) < 2, { y0, y1, land });
+
+  title('Combate y monedas');
+  const fight = [];
+  for (let i = 0; i < 25; i++) {
+    await run(`
+      const g = gameInstance, p = g.player;
+      const e = window.__foe = window.__foe || g.enemies.find((o) => o instanceof CrawlerEnemy);
+      p.hp = p.maxHp; p.facing = 1;
+      p.x = e.x - p.width - 8; p.y = e.y + e.height - p.height; p.vx = 0; p.vy = 0;
+    `);
+    await key('KeyJ', true);
+    await key('KeyJ', false);
+    fight.push(await run('step(30); return window.__foe.hp'));
+    if (await run('return !window.__foe.alive')) break;
+  }
+  check('La espada derrota a un enemigo', await run('return !window.__foe.alive'), fight);
+  const coins = await run('step(5); return Coins.total');
+  check('El enemigo da entre 12 y 21 monedas', coins >= 12 && coins <= 21, coins);
+
+  title('Cambio de sala');
+  await run(`
+    const g = gameInstance, p = g.player, r = g.world.getCurrentRoom();
+    const ex = r.exits.find((e) => e.x + e.w >= r.width - 8);
+    p.hp = p.maxHp; p.x = ex.x - 60; p.y = 410; p.vx = 0; p.vy = 0;
+  `);
+  await key('ArrowRight', true);
+  const crossed = await run('for (let i = 0; i < 120 && gameInstance.world.currentRoomIndex === 0; i++) step(1); return gameInstance.world.currentRoomIndex');
+  await key('ArrowRight', false);
+  check('Caminando pasa de la sala 0 a la 1', crossed === 1, crossed);
+
+  title('Muerte');
+  const death = await run(`
+    const g = gameInstance;
+    step(30);
+    Coins.add(101 - Coins.total);
+    g.player.invulnerableTimer = 0;
+    g.killPlayer('hit');
+    step(20);
+    const dead = g.player.dead;
+    step(120);
+    return { dead, alive: !g.player.dead, full: g.player.hp === g.player.maxHp, coins: Coins.total, room: g.world.currentRoomIndex };
+  `);
+  check('Muere, reaparece en la misma sala y pierde la mitad de las monedas',
+    death.dead && death.alive && death.full && death.coins === 51 && death.room === 1, death);
+
+}
+
+const allRooms = (pixel) => async ({ openGame, run, check, title }) => {
+  title(`Todas las salas en estilo ${pixel ? 'pixel art' : 'dibujo'}`);
+  await openGame();
+  const rooms = await run(`
+    document.getElementById('btn-start').click();
+    const g = gameInstance;
+    if (PixelArt.enabled !== ${pixel}) document.getElementById('btn-pause-style').click();
+    const bad = [];
+    let n = 0;
+    g.world.rooms.forEach((r, i) => {
+      if (!r) return;
+      n++;
+      // Una entrada real a la sala (o la izquierda, si nadie sale hacia ella)
+      let at = null;
+      for (const o of g.world.rooms) for (const e of (o && o.exits) || []) if (!at && e.targetRoom === i) at = [e.targetX, e.targetY];
+      at = at || [80, 410];
+      g.loadRoom(i, at[0], at[1]);
+      for (let k = 0; k < 4; k++) { g.player.hp = g.player.maxHp; step(10); }
+      const p = g.player;
+      if (![p.x, p.y, p.vx, p.vy, g.camera.x, g.camera.y].every(Number.isFinite)) bad.push(i);
+    });
+    return { n, bad, pixel: PixelArt.enabled };
+  `);
+  check(`Se recorren y se dibujan las ${rooms.n} salas`, rooms.n >= 25 && !rooms.bad.length && rooms.pixel === pixel, rooms);
+};
+
+async function saves({ openGame, run, check, title }) {
+  title('Guardar y CONTINUAR');
+  await openGame();
+  const before = await run(`
+    document.getElementById('btn-start').click();
+    const g = gameInstance;
+    g.loadRoom(4, 200, 410); step(10);
+    g.world.rooms[2].keyItem.collected = true; g.player.keys = 1;
+    WaterControl.learn(g); EarthPower.learn(g);
+    g.journal.save.notes['1:0'] = true; g.journal.persist();
+    Coins.add(26); SaveGame.saveNow();
+    return { room: 4, coins: Coins.total };
+  `);
+  await openGame();
+  const after = await run(`document.getElementById('btn-continue').click(); step(10); ${STATE}`);
+  check('Vuelve a la misma sala con monedas, llave y poderes', after.room === before.room && after.coins === before.coins &&
+    after.keys === 1 && after.key && after.wind && after.water && after.earth, after);
+
+  // El formato de los guardados no puede cambiar: hay partidas reales hechas con él
+  title('Partidas guardadas viejas');
+  await run(`
+    gameInstance.isPlaying = false;
+    localStorage.clear();
+    const old = {
+      ruben_partida_v1: '{"v":1,"room":13,"x":300,"y":400,"keys":1,"potions":3,"visited":[0,1,3,13],"rooms":{"1":{"door":1},"2":{"key":1}}}',
+      ruben_diario_v1: '{"collected":{"0:0":"emblema"},"notes":{"1:0":true},"valor":7,"equipped":[]}',
+      ruben_monedas_v1: '{"total":123,"n":4,"lucky":9}',
+      ruben_abismo_v1: '{"falls":2,"back":{"room":3,"x":500,"y":410}}',
+      ruben_tierra_v1: '{"learned":true,"mine":true}',
+      ruben_tarjetas_elemento_v1: '{"wind":true,"water":true,"guide":true,"earth":true}',
+      ruben_recuerdos_v1: '{"wind":true,"water":true}',
+      ruben_agua_v1: '1', ruben_agua_maestria_v1: '0.8', ruben_energia_v1: '99999'
+    };
+    for (const k in old) localStorage.setItem(k, old[k]);
+  `);
+  await openGame();
+  const old = await run(`document.getElementById('btn-continue').click(); step(10);
+    const g = gameInstance;
+    return { room: g.world.currentRoomIndex, keys: g.player.keys, key: g.world.rooms[2].keyItem.collected, door: !g.world.rooms[1].door.isLocked, potions: Potions.count,
+      coins: Coins.total, valor: g.journal.save.valor, emblem: g.journal.save.collected['0:0'], falls: Abyss.state().falls,
+      back: Abyss.state().back, wind: WindPull.isUnlocked(), water: WaterControl.isLearned(), upgraded: WaterControl.isUpgraded(),
+      earth: EarthPower.isLearned(), mine: EarthPower.isMineOpen(), memory: Memories.seen('wind'), card: ElementCard.isOpen(),
+      energy: Stamina.getCapacity() > 1 };`);
+  const want = { room: 13, keys: 1, key: true, door: true, potions: 3, coins: 123, valor: 7, emblem: 'emblema', falls: 2,
+    back: { room: 3, x: 500, y: 410 }, wind: true, water: true, upgraded: true, earth: true, mine: true, memory: true, card: false, energy: true };
+  const diff = Object.keys(want).filter((k) => JSON.stringify(want[k]) !== JSON.stringify(old[k]));
+  check('Se leen completas', !diff.length, diff.map((k) => `${k}: ${JSON.stringify(old[k])}, esperaba ${JSON.stringify(want[k])}`));
+}
+
+async function resetting({ openGame, run, check, title }) {
+  title('Guardado dañado');
+  await openGame();
+  await run(`localStorage.clear();
+    for (const k of ['partida', 'diario', 'monedas', 'abismo', 'tierra', 'tarjetas_elemento', 'recuerdos', 'agua', 'agua_maestria', 'energia'])
+      localStorage.setItem('ruben_' + k + '_v1', '{roto');`);
+  await openGame();
+  const broken = await run(`document.getElementById('btn-start').click(); step(30); ${STATE}`);
+  check('Un guardado dañado no traba el juego', broken.room === 0 && broken.coins === 0 && !broken.wind && !broken.water && !broken.earth, broken);
+
+  title('Reiniciar juego');
+  await run(`const g = gameInstance;
+    WaterControl.learn(g); EarthPower.learn(g); g.journal.save.notes['1:0'] = true; g.journal.persist(); Coins.add(50);
+    for (const k of ['agua_maestria', 'energia', 'recuerdos', 'tarjetas_elemento']) localStorage.setItem('ruben_' + k + '_v1', '1');
+    localStorage.setItem('ruben_volumen_v1', '{"music":0.3,"sfx":0.6}');
+    g.togglePause(true);
+    const b = document.getElementById('btn-pause-newgame'); b.click(); b.click(); step(120);`);
+  const reset = await run(STATE);
+  check('Vuelve a la sala 0 sin monedas, llave ni poderes', reset.room === 0 && reset.coins === 0 && reset.keys === 0 && !reset.key &&
+    !reset.wind && !reset.water && !reset.earth, reset);
+  const kept = JSON.parse(await run(`return ${SAVES}`));
+  // Diario, monedas y partida se vuelven a guardar en cero; lo demás no tiene que quedar
+  const left = Object.keys(kept).filter((k) => /_(agua|agua_maestria|energia|tierra|recuerdos|tarjetas_elemento)_v1$/.test(k));
+  check('No queda guardado ningún poder, recuerdo ni tarjeta', !left.length, left);
+  check('Las opciones (volumen) se conservan', kept.ruben_volumen_v1 === '{"music":0.3,"sfx":0.6}', kept.ruben_volumen_v1);
+  await openGame();
+  const clean = await run(`document.getElementById('btn-continue').click(); step(10); ${STATE}`);
+  check('Sigue borrado después de recargar', clean.room === 0 && clean.coins === 0 && !clean.wind && !clean.water && !clean.earth, clean);
+}
+
+(async () => {
+  console.log(`=== Prueba jugando (Ruben: En Busca de Angelo) ===\n${root}`);
+  const t0 = Date.now();
+  const timer = setTimeout(async () => {
+    console.error(`\n[ERROR] La prueba pasó de ${LIMIT_MS / 1000} s: algo se trabó.`);
+    await Promise.all([...open].map((close) => close()));
+    process.exit(1);
+  }, LIMIT_MS);
+  await Promise.all([playing, Object.assign(allRooms(true), { webgl: true }), allRooms(false), saves, resetting].map(part));
+  clearTimeout(timer);
+  console.log(`\n------------------------------------------------------------\nResultado: ${failures ? failures + ' error(es)' : '¡Todo en orden!'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+  process.exit(failures ? 1 : 0);
+})();

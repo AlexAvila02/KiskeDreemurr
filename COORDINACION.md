@@ -915,3 +915,11 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - Nuevo en `PixelArt`: `tone`, `toneGap` y `source` (ver MAPA.md).
 - Cuesta menos que antes: 1,0-1,5 ms contra 1,6-2,1 ms por repintado.
 - Verificado: `check-project.js` (0 errores) y navegador sin errores de consola: capturas de los cuatro biomas a 16 horas del día, las tres grutas y la casa del Maestro; caminar, saltar, cambiar de sala, el fundido de pradera a montaña y los dos estilos. **No probado:** multijugador ni navegadores sin WebGL.
+
+## Limpieza chica: guardado y piezas de salas en un solo lugar, y prueba automática (Claude, 26/12, pedido del usuario) — Gemini: releé animation-registry.js, coins.js, stamina.js, journal.js, save-game.js, wind-pull.js, water-power.js, earth-power.js, memories.js, element-card.js, abyss.js, levels-*.js, AGENTS.md, MAPA.md e index.html del disco antes de guardar
+- El juego se comporta igual. Las partidas guardadas siguen sirviendo: mismos nombres y mismos datos.
+- `js/progress.js` (nuevo): todo el progreso se lee, escribe y borra ahí. **Para guardar algo nuevo: una entrada en `KEYS`, no `localStorage` directo.** "Reiniciar juego" lo borra solo.
+- `js/room-kit.js` (nuevo): `ground`, `ruin`, `crawler`, `stone`... estaban copiados en 4 archivos. Una sala nueva los toma de `window.RoomKit`.
+- `animation-registry.js`: se quitó el respaldo que envolvía `game.update` para un `main.js` viejo; ya no se usaba.
+- `scripts/play-test.js` (nuevo): juega solo en unos 12 s. Ver MAPA.md → "Pruebas".
+- Verificado: `check-project.js` (0 errores), `play-test.js` con los mismos resultados antes y después, y las 26 salas idénticas dato por dato (plataformas, enemigos y piedras). **No probado:** multijugador, mando ni táctil.

@@ -56,12 +56,24 @@ o en sus objetos (`b.lit`, `npc.lineIdx`, `room.potQuest`, `room.puddles`, muros
 objetos juntados) vuelve solo a su estado inicial con "Reiniciar juego". No hace falta
 resetearlo a mano.
 
+## Guardado
+
+- **Progreso nuevo:** una entrada en `KEYS` (`js/progress.js`) y `Progress.read('algo') || { ...valores iniciales }` / `Progress.write('algo', datos)`. No usar `localStorage` directo. El borrado al reiniciar es automático; en el `onRestartGame` propio solo hay que volver las variables a su valor inicial.
+- **No cambiar los nombres guardados ni la forma de los datos:** hay partidas hechas con ellos.
+- Las preferencias (volumen, controles, estilo, mi música, nombre) siguen en sus archivos: no son progreso y no se borran al reiniciar.
+
+## Pruebas
+
+- `node scripts/check-project.js`: sintaxis y salas, al instante. Después de cada edición.
+- `node scripts/play-test.js` (~12 s): juega solo en Chrome o Edge sin ventana: moverse, pelear, cambiar de sala, dibujar todas las salas en los dos estilos, morir, guardar, partidas viejas y reiniciar. Correrla antes de subir cambios en `js/`. No cubre multijugador, mando, táctil, sonido ni cómo se ve. Si se agrega una función importante, sumarle su control ahí.
+
 ## Archivos (en el orden de carga de `index.html`)
 
 Si una flecha dice "→ usa X", X tiene que cargarse antes.
 
 | Archivo | Dueño | Qué hace | Expone |
 |---|---|---|---|
+| `progress.js` | Claude | Único lugar que lee, escribe y borra el progreso en localStorage (tabla `KEYS`). "Reiniciar juego" borra todo lo de `KEYS` menos `partida`. Ver "Guardado" | `Progress.read(name) / write(name, valor) / remove(name)` · hook `onRestartGame` |
 | `ui-icons.js` | Claude | Íconos SVG de la interfaz | `UIIcons` |
 | `audio.js` | Gemini | Música por bioma y efectos (Web Audio) | `soundManager` |
 | `particles.js` | Gemini | Partículas (pool fijo) | `particleSystem` |
@@ -74,6 +86,7 @@ Si una flecha dice "→ usa X", X tiene que cargarse antes.
 | `world.js` | ambos | Salas 0-3, biomas, colisiones; copia las salas por partida | `World` |
 | `menu-nav.js` | Claude | Navegación de menús con teclado/mando | `MenuNavigator` |
 | `bg-continuity.js` | Claude | Fondo continuo entre salas; molino con aspas del viento | `BgContinuity` |
+| `room-kit.js` | Claude | Piezas para armar salas que comparten `levels-*.js` y `abyss.js`: suelo, techo, muro, ruina, enemigos y piedras | `RoomKit { addRoom, ground, ceiling, wall, ruin, crawler, scorpion, shade, wasp, stone }` |
 | `levels-expansion.js` | Claude | Salas 4-12 (`PendingRooms`), parches a 0-3, animación de llegada por un hueco | `LevelsExpansion` |
 | `levels-torre.js` | Claude | Torre del Este: salas 16-19 (`PendingRooms`) detrás de la puerta tapiada del Salón del Trono; parche a la sala 10 (pared → `breakables` + salida a la 16) en onInit / onRestartGame | `LevelsTorre` |
 | `levels-canteras.js` | Claude | Canteras del Este: salas 20-23 (`PendingRooms`); la salida 19 → 20 está en `levels-torre.js` | — |
