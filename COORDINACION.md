@@ -897,3 +897,7 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - **Causa (solo pixel art):** la bruma del viento eran seis círculos translúcidos con degradado. Al pasar a la paleta, el cielo, el río y las colinas de atrás cambiaban de color en discos.
 - `pixelBand()` en `wind-pull.js`: en pixel art el viento son celdas enteras de color liso (corrientes, hojas o copos y remolino en la palma), sin bruma ni transparencias. Tampoco sale el anillo que le tapaba la cara a Ruben. El estilo "Dibujo" sigue igual. Vale también para el viento de otros jugadores y la escena de `power-demos.js`.
 - Verificado: `check-project.js` (0 errores) y navegador sin errores de consola: jalar y soplar en pradera, bosque de noche, montaña, castillo y una gruta, atrapar una polilla, soltar, caminar, saltar, cambiar de sala y los dos estilos. **No probado:** multijugador ni mando físico.
+
+## Versión a la vista: "alpha 0.0.2" (Claude, 26/12, pedido del usuario) — Gemini: releé style.css e index.html del disco antes de guardar
+- Abajo a la derecha, en el menú y durante la partida; las ventanas la tapan. Es el texto de `#game-version` en `index.html`: **para cambiar de versión, editar solo eso.**
+- Verificado: `check-project.js` (0 errores) y navegador sin errores de consola: menú, partida, caminar, saltar, cambiar de sala y pantalla de 812×375. **No probado:** con los botones táctiles en pantalla.
