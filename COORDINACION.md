@@ -901,3 +901,10 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 ## Versión a la vista: "alpha 0.0.2" (Claude, 26/12, pedido del usuario) — Gemini: releé style.css e index.html del disco antes de guardar
 - Abajo a la derecha, en el menú y durante la partida; las ventanas la tapan. Es el texto de `#game-version` en `index.html`: **para cambiar de versión, editar solo eso.**
 - Verificado: `check-project.js` (0 errores) y navegador sin errores de consola: menú, partida, caminar, saltar, cambiar de sala y pantalla de 812×375. **No probado:** con los botones táctiles en pantalla.
+
+## Controles táctiles: el juego se puede jugar en celular (Claude, 26/12, pedido del usuario) — Gemini: releé main.js, controls.js, aim.js, notes.js, world-map.js, element-card.js, ui-icons.js, MAPA.md e index.html del disco antes de guardar
+- `js/touch-controls.js` + `css/touch-controls.css` (nuevos): stick a la izquierda (aparece donde se apoya el pulgar) y botones a la derecha: SALTAR, ATACAR, AGARRAR, USAR y POCIÓN; ATRAER, SOPLAR, AGUA, ESFERA y TIERRA salen al aprenderlos. Arrastrando desde un poder se apunta. Arriba: mapa, Diario y pausa. En PC no cambia nada.
+- USAR también lee las notas de Angelo y se ilumina cuando hay algo cerca. Los carteles, avisos, notas y tarjetas nombran los botones en vez de las teclas.
+- Vertical: aviso de girar el celular (se puede jugar igual). Al empezar pide pantalla completa y horizontal; al cambiar de aplicación se pausa solo (menos en multijugador).
+- **Un `click` no llega si ya hay otro dedo apoyado:** para botones que se tocan jugando usar `pointerdown` / `pointerup`.
+- Verificado: `check-project.js` (0 errores) y Chrome con toques simulados, sin errores de consola: caminar, saltar corto y largo, atacar hacia arriba, tres dedos a la vez, sala 0 → 1, leer y cerrar una nota, los cuatro poderes menos guiar la esfera, poción, mapa, Diario, pausa, girar, tableta, los dos estilos, y en PC teclado y clic como antes. **No probado:** teléfono real (rendimiento, iPhone, pantalla completa), multijugador ni guiar la esfera con el stick.
