@@ -7,7 +7,7 @@
  *
  * Complementa a check-project.js (sintaxis y salas). Revisa: menú, caminar, saltar, atacar,
  * cambiar de sala, recorrer todas las salas y los flashbacks de las cartas dibujándolos en los
- * dos estilos, monedas, muerte, leer una carta (flashback, viento y guardado), CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
+ * dos estilos, monedas, muerte, el jefe Terrón a golpes y con agua y viento, el planeo, leer una carta (flashback, viento y guardado), CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
  * Falla si aparece cualquier error de consola.
  *
  * No prueba: multijugador, mando, pantallas táctiles, sonido ni cómo se ve.
@@ -303,6 +303,84 @@ const allRooms = (pixel) => async ({ openGame, run, check, title }) => {
   check(`Se ven enteros los ${letters.n} flashbacks de las cartas`, letters.n >= 8 && !letters.bad.length && !letters.extra.length, letters);
 };
 
+// El camino del Maestro del Viento (js/levels-viento.js): el jefe se vence de las dos maneras.
+// Ruben no recibe daño: se prueba que las dos llegan al final, no la dificultad.
+async function windRoad({ openGame, run, check, title }) {
+  title('Terrón y el Maestro del Viento');
+  await openGame();
+  await run(`document.getElementById('btn-start').click(); step(30);
+    window.fight = (turn) => {
+      const g = gameInstance, p = g.player;
+      g.loadRoom(28, 300, 410);
+      g.player.x = 560;
+      const b = Terron.boss();
+      let frames = 0, gates = 0;
+      for (; b.alive && frames < 60 * 150; frames++) {
+        g.isPaused = false; p.hp = p.maxHp; p.invulnerableTimer = 30; g.keys = {};
+        turn(g, p, b, frames);
+        g.update(g.STEP);
+        if (frames === 200) gates = g.world.getCurrentRoom().platforms.filter((o) => o.gate).length;
+      }
+      g.keys = {}; Aim.touch(null); step(30);
+      return { won: !b.alive, seconds: Math.round(frames / 60), gates, open: !g.world.getCurrentRoom().platforms.some((o) => o.gate), saved: Terron.isDefeated() };
+    };`);
+  const ok = (r) => r.won && r.gates === 2 && r.open && r.saved;
+  const sword = await run(`return fight((g, p, b, f) => {
+    const dx = b.cx - (p.x + 12), k = dx > 0 ? 'ArrowRight' : 'ArrowLeft';
+    if (Math.abs(dx) > 82 || Math.sign(dx) !== p.facing) g.keys[k] = true;
+    if (Math.abs(dx) < 112 && f % 4 === 0) g.doAction('attack');
+  });`);
+  check('Terrón cae solo a golpes', ok(sword), sword);
+  await openGame();
+  const again = await run(`
+    const kept = Terron.isDefeated(), b = document.getElementById('btn-start');
+    b.click(); if (!gameInstance.isPlaying) b.click();   // con partida guardada pide confirmar
+    step(30); return { kept, now: Terron.isDefeated(), playing: gameInstance.isPlaying };`);
+  check('Vencido queda vencido, y en una partida nueva vuelve a estar', again.kept && !again.now && again.playing, again);
+  const power = await run(`
+    const g0 = gameInstance;
+    g0.journal.save.notes['1:0'] = true; WindPull.isUnlocked(); WaterControl.learn(g0);
+    let hold = 0;
+    g0.loadRoom(28, 300, 410); g0.player.x = 560;
+    const b = Terron.boss();
+    let frames = 0, swings = 0;
+    for (; b.alive && frames < 60 * 150; frames++) {
+      const g = g0, p = g.player;
+      g.isPaused = false; p.hp = p.maxHp; p.invulnerableTimer = 30; g.keys = {}; Stamina.refill();
+      const px = p.x + 12, dx = b.cx - px, basin = Math.abs(px - 300) < Math.abs(px - 1140) ? 300 : 1140;
+      Aim.touch(Math.atan2(b.cy - p.y - 19, dx));
+      if (b.wet < 40) {
+        if (hold || Math.abs(px - basin) < 200) { hold++; if (hold < 34) g.keys.KeyF = true; else hold = 0; }
+        else g.keys[basin > px ? 'ArrowRight' : 'ArrowLeft'] = true;
+      } else {
+        hold = 0;
+        if (Math.abs(dx) > 240) g.keys[dx > 0 ? 'ArrowRight' : 'ArrowLeft'] = true;
+        else g.keys.KeyW = g.keys.KeyF = true;
+      }
+      if (p.isAttacking) swings++;
+      g.update(g.STEP);
+    }
+    g0.keys = {}; Aim.touch(null);
+    return { won: !b.alive, seconds: Math.round(frames / 60), swings, hp: b.hp };`);
+  check('Terrón cae solo con agua y viento, sin espada', power.won && power.swings === 0, power);
+  const glide = await run(`
+    const g = gameInstance, p = g.player;
+    const fall = (hold) => {
+      g.loadRoom(29, 900, 60); g.enemies.length = 0;
+      p.vy = 0; p.isGrounded = false; p.coyoteTime = 0; p.invulnerableTimer = 0;
+      let n = 0;
+      g.keys = hold ? { Space: true } : {};
+      if (hold) g.doAction('jump');
+      for (; !p.isGrounded && n < 600; n++) { g.isPaused = false; g.update(g.STEP); }
+      g.keys = {};
+      return n;
+    };
+    const before = fall(true);
+    WindGlide.learn(g);
+    return { before, free: fall(false), glide: fall(true), saved: localStorage.getItem('ruben_viento_v1') };`);
+  check('El planeo hay que aprenderlo y frena la caída', glide.before < 90 && glide.free < 90 && glide.glide > glide.free * 2 && glide.saved.includes('"glide":true'), glide);
+}
+
 async function saves({ openGame, run, check, title }) {
   title('Guardar y CONTINUAR');
   await openGame();
@@ -366,7 +444,7 @@ async function resetting({ openGame, run, check, title }) {
 
   title('Reiniciar juego');
   await run(`const g = gameInstance;
-    WaterControl.learn(g); EarthPower.learn(g); g.journal.save.notes['1:0'] = true; g.journal.persist(); Coins.add(50);
+    WaterControl.learn(g); EarthPower.learn(g); WindGlide.learn(g); g.journal.save.notes['1:0'] = true; g.journal.persist(); Coins.add(50);
     for (const k of ['agua_maestria', 'energia', 'recuerdos', 'cartas', 'tarjetas_elemento']) localStorage.setItem('ruben_' + k + '_v1', '1');
     localStorage.setItem('ruben_volumen_v1', '{"music":0.3,"sfx":0.6}');
     g.togglePause(true);
@@ -376,7 +454,7 @@ async function resetting({ openGame, run, check, title }) {
     !reset.wind && !reset.water && !reset.earth, reset);
   const kept = JSON.parse(await run(`return ${SAVES}`));
   // Diario, monedas y partida se vuelven a guardar en cero; lo demás no tiene que quedar
-  const left = Object.keys(kept).filter((k) => /_(agua|agua_maestria|energia|tierra|recuerdos|cartas|tarjetas_elemento)_v1$/.test(k));
+  const left = Object.keys(kept).filter((k) => /_(agua|agua_maestria|viento|energia|tierra|recuerdos|cartas|tarjetas_elemento)_v1$/.test(k));
   check('No queda guardado ningún poder, recuerdo ni tarjeta', !left.length, left);
   check('Las opciones (volumen) se conservan', kept.ruben_volumen_v1 === '{"music":0.3,"sfx":0.6}', kept.ruben_volumen_v1);
   await openGame();
@@ -392,7 +470,7 @@ async function resetting({ openGame, run, check, title }) {
     await Promise.all([...open].map((close) => close()));
     process.exit(1);
   }, LIMIT_MS);
-  await Promise.all([playing, Object.assign(allRooms(true), { webgl: true }), allRooms(false), saves, resetting].map(part));
+  await Promise.all([playing, windRoad, Object.assign(allRooms(true), { webgl: true }), allRooms(false), saves, resetting].map(part));
   clearTimeout(timer);
   console.log(`\n------------------------------------------------------------\nResultado: ${failures ? failures + ' error(es)' : '¡Todo en orden!'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   process.exit(failures ? 1 : 0);

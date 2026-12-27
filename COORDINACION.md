@@ -931,3 +931,10 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - `js/flashbacks.js` y `js/flashback-scenes.js` (nuevos). Cómo sumar una carta: MAPA.md → "Cartas de Angelo".
 - Tres enemigos (salas 1, 6 y 17) se corrieron para que no ataquen al reaparecer, y la protección al reaparecer pasó de 1 a 2 segundos.
 - Verificado: `check-project.js` (0 errores), `play-test.js` (con controles nuevos para cartas, flashbacks y muerte) y Chrome en tiempo real sin errores de consola: carta 1 completa hasta la tarjeta del viento, la del puente saltada con Esc, las 8 escenas en los dos estilos y reaparecer en las 8 cartas sin recibir golpes en 8 segundos. **No probado:** multijugador, mando, táctil ni cómo suena.
+
+## Tobías es el Maestro del Viento, y el jefe Terrón (Claude, 27/12, pedido del usuario) — Gemini: releé levels-expansion.js, wind-pull.js, water-power.js, earth-power.js, stamina.js, multiplayer.js, element-card.js, power-demos.js, memories.js, flashback-scenes.js, progress.js, MAPA.md, docs/LORE.md e index.html del disco antes de guardar
+- La sala 11 vuelve a tener acceso: Laguna (12) → 26 Cañada → 27 Barrizal (carta: guarda antes del jefe) → 28 Terrón → 29 Quebrada → 30 Prado → 11 Tobías. Se quitaron el techo de la 11 y su salida rota a la sala 1. **Ids 26-30 ocupados.**
+- `js/boss-terron.js`: se vence a golpes (contra la pared se marea y el golpe entra entero) o sin espada (agua ablanda el barro, soplar se lo arranca). Vencido no vuelve.
+- `js/wind-glide.js`: Tobías enseña a **planear**. Si el viento no está aprendido, manda a leer la carta de la sala 1. Un emblema de la sala 29 solo se alcanza planeando.
+- Para otro jefe: `heavy`, `onWater` y `harmless` (MAPA.md → `boss-terron.js`).
+- Verificado: `check-project.js` (0 errores), `play-test.js` (con controles nuevos: jefe de las dos maneras y planeo) y Chrome sin errores de consola: el camino 12 → 11 caminando, las raíces, Tobías con y sin viento hasta la tarjeta, la carta 30 segundos sin que nadie la alcance, capturas de los dos estilos y la copia de red del jefe. **No probado:** una persona jugándolo (dificultad), multijugador real, mando, táctil ni cómo suena.

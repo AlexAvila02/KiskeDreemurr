@@ -68,13 +68,13 @@ resetearlo a mano.
 - **Carta** = nota con `letter: 'id'` en `room.tablets`. Al leerla se guarda ahí (`SaveGame.setPoint`): al morir y con CONTINUAR, Ruben vuelve a la **última carta leída** (sin ninguna, al principio). Llaves, monedas, muros y poderes se guardan siempre: nada obtenido se pierde.
 - La primera vez trae un flashback: la carta empieza a leerse, oscurece, recuerdo, y vuelve la carta entera. La primera (`viento`, sala 1) da el viento **al terminar** el recuerdo.
 - **Carta nueva:** `letter: 'id'` en la sala y una entrada con ese id en `SCENES` (`js/flashback-scenes.js`). Que el texto diga hacia dónde siguió Angelo, y que ningún enemigo la alcance (Ruben reaparece ahí).
-- Hoy: salas 1, 4, 6, 8, 10, 17, 21 y 24.
+- Hoy: salas 1, 4, 6, 8, 10, 17, 21, 24 y 27.
 - Carteles (`style: 'cartel'`) y lápidas (`style: 'inscripcion'`): solo texto; no guardan ni cuentan como cartas.
 
 ## Pruebas
 
 - `node scripts/check-project.js`: sintaxis y salas, al instante. Después de cada edición.
-- `node scripts/play-test.js` (~12 s): juega solo en Chrome o Edge sin ventana: moverse, pelear, cambiar de sala, dibujar todas las salas y los flashbacks en los dos estilos, morir, leer una carta, guardar, partidas viejas y reiniciar. Correrla antes de subir cambios en `js/`. No cubre multijugador, mando, táctil, sonido ni cómo se ve. Si se agrega una función importante, sumarle su control ahí.
+- `node scripts/play-test.js` (~12 s): juega solo en Chrome o Edge sin ventana: moverse, pelear, cambiar de sala, dibujar todas las salas y los flashbacks en los dos estilos, morir, leer una carta, vencer a Terrón a golpes y con agua y viento, planear, guardar, partidas viejas y reiniciar. Correrla antes de subir cambios en `js/`. No cubre multijugador, mando, táctil, sonido ni cómo se ve. Si se agrega una función importante, sumarle su control ahí.
 
 ## Archivos (en el orden de carga de `index.html`)
 
@@ -90,6 +90,7 @@ Si una flecha dice "→ usa X", X tiene que cargarse antes.
 | `terrain-art.js` | Claude | Suelo, plataformas y muros pintados por zona; pasto que dobla el viento | `TerrainArt` |
 | `enemies.js` | ambos | Escarabajo, polilla, piedras arrojables | clases |
 | `enemies-plus.js` | Claude | Avispa (dash), alacrán (picadura venenosa) y veneno de Ruben | `WaspEnemy`, `ScorpionEnemy`, `window.Poison` · hooks `onAfterUpdate`, `onRenderWorld`, `onRestartGame` |
+| `boss-terron.js` | Claude | Jefe Terrón (sala 28): ataques, barro, raíces que cierran las salidas y barra de vida. `heavy` = el viento y la tierra no lo mueven, `onWater(vx, vy)` = el agua lo ablanda, `harmless` = tocarlo no lastima (también en multijugador). Otro jefe puede usar las mismas tres. Vencido: Progress `viento` → `boss` · usa `WindPull.bands/forceFrom/strongestAt`, `SoundKit` | `TerronBoss`, `Terron.isDefeated() / boss() / fighting()` |
 | `controls.js` | Gemini | Teclas reasignables y menú de controles | `ControlsManager` |
 | `player.js` | ambos | Ruben: física, salto regulable, ataque, pose de viento/agua | `Player` |
 | `world.js` | ambos | Salas 0-3, biomas, colisiones; copia las salas por partida | `World` |
@@ -99,6 +100,7 @@ Si una flecha dice "→ usa X", X tiene que cargarse antes.
 | `levels-expansion.js` | Claude | Salas 4-12 (`PendingRooms`), parches a 0-3, animación de llegada por un hueco | `LevelsExpansion` |
 | `levels-torre.js` | Claude | Torre del Este: salas 16-19 (`PendingRooms`) detrás de la puerta tapiada del Salón del Trono; parche a la sala 10 (pared → `breakables` + salida a la 16) en onInit / onRestartGame | `LevelsTorre` |
 | `levels-canteras.js` | Claude | Canteras del Este: salas 20-23 (`PendingRooms`); la salida 19 → 20 está en `levels-torre.js` | — |
+| `levels-viento.js` | Claude | Camino del Maestro del Viento: salas 26-30, entre la Laguna (12) y la Hondonada (11), que están en `levels-expansion.js`. Decorados `reeds` y `stone-basin` | — |
 | `abyss.js` | Claude | Abismos: caer por un barranco lleva a una gruta con enemigos y un objeto (salas 13-15, `room.abyss`, `hideOnMap`); túnel de vuelta a la sala de origen (hook `onPlayerFall`). En la 13, `mothRow()`: fila de polillas quietas para cruzar rebotando con el tajo hacia abajo | `Abyss` |
 | `journal.js` | Claude | Diario: objetos, notas leídas, estadísticas de Ruben (solo objetos equipados: arma, vestimenta, recuerdos) | `game.journal` |
 | `animation-registry.js` | Gemini | Capas, skins y FX de animación | `AnimationRegistry` |
@@ -115,12 +117,13 @@ Si una flecha dice "→ usa X", X tiene que cargarse antes.
 | `npc-reactions.js` | Claude | Reacciones de los maestros a los poderes: mojados (el Maestro del Agua junta el agua en una bola y la devuelve; el pastor se sacude) y con viento (pelo y ojos). Escribe `npc.fx` → usa `WindPull.strongestAt`, `WaterCore`, `NPCs.drawBubble`. `splash(g, npc, vol, vx, quién)`: el maestro devuelve el agua al que lo mojó | `NpcReactions` |
 | `notes.js` | Claude | Cartel "↑ Leer / Guardar" de cartas y carteles → usa `NPCs.drawBubble`. Leer una carta guarda y abre su flashback | `Notes` |
 | `flashbacks.js` | Claude | Pasa los flashbacks de las cartas: oscurecer, escena, volver. En multijugador no se ven (no se puede pausar a los demás). Se carga **antes** que `pixel-art.js` | `Flashbacks` |
-| `flashback-scenes.js` | Claude | Las 8 escenas: textos, hermanos y dibujo. Ver "Cartas de Angelo" | `FlashbackScenes` |
+| `flashback-scenes.js` | Claude | Las 9 escenas: textos, hermanos y dibujo. Ver "Cartas de Angelo" | `FlashbackScenes` |
 | `water-core.js` | Claude | Superficie con olas, nado, gotas / bruma / burbujas, charcos, esfera de agua (`drawOrb`), viento de cualquier jugador sobre el agua, salpicaduras de los demás jugadores al nadar / pisar charcos, sonidos → usa `SoundKit`, `WindPull.bands/forceFrom` | `WaterCore` (interna) |
 | `water-quest.js` | Claude | Campanas y escena de las macetas (sala 12) → usa `WaterCore`. `saveState(room)` / `restoreState(room, datos)`: los usa `save-game.js` para guardar campanas y macetas | `WaterQuest` (interna) |
 | `water-power.js` | Claude | Dominio del Agua: orbe, disparo, esfera guiada, maestría (cada lanzamiento da tamaño y alcance: `orbRadius`, `shotSpeed`, `shotLife`; +77% = mejora, tope +150%). Saca agua de `room.water`, de charcos y de `room.springs: [{ x, y, w }]` (agua de decorados que no se agota: y = superficie) → usa `WaterCore`, `WaterQuest`, `Aim` | `WaterControl` |
 | `earth-power.js` | Claude | Dominio de la Tierra: acción `earth` (Q / V, RT; antes de aprenderla RT ataca) levanta pilares de roca (`type: 'earth'` en `room.platforms`, pool de 3, 12 s) que alzan a Ruben, lanzan enemigos y abren la mina de la sala 23 (`prop.earthSeal` → salida a la 24). Maestra vía `window.ElementTeachers.earth`. Guardado `ruben_tierra_v1` → usa `Aim.mousePoint`, `Stamina.spend`, `SoundKit` | `EarthPower` |
 | `master-shop.js` + `css/master-shop.css` | Claude | Casa del Maestro Arroyo: puerta de la sala 12 (se abre con `room.potQuest.phase === 'finished'`), interior (sala 25, `hideOnMap`, pintado en la capa world 47 y 51) y tienda: pociones a 45 monedas (`PRICE`). Un NPC con `shop: true` la abre después de sus líneas (`npcs.js`) | `MasterShop.open(g) / close() / isOpen()` |
+| `wind-glide.js` | Claude | Planeo (saltar otra vez en el aire y mantener) y Tobías como Maestro del Viento (`ElementTeachers.air`, sala 11). Guardado: Progress `viento` → `glide` · `stamina.js` lee `isGliding()` | `WindGlide.isLearned() / learn(g) / isGliding() / drawSail(...)` |
 | `memories.js` | Claude | Recuerdos de Ruben: al aprender el agua muestra un recuerdo con Angelo (viñeta sepia y líneas que avanzan solas, sin bloquear). Elemento nuevo = una entrada en `MEMORIES` | `Memories` |
 | `power-demos.js` | Claude | Escenas animadas de los poderes (Ruben con su ropa, un bicho y el poder con los dibujos del juego) para la tarjeta. Poder nuevo = una entrada en `DEMOS` → usa `Player`, enemigos, `TerrainArt`, `WindPull.drawBand / applyNetFx`, `WaterControl.drawStream`, `WaterCore.drawOrb`, `EarthPower.drawPillar` | `PowerDemos.create(id)` |
 | `element-card.js` | Claude | Tarjeta al aprender un poder: nombre, escena, una frase y las teclas (teclado o mando, según lo último que se usó) que se iluminan con la escena. Poder nuevo = una entrada en `CARDS` con el mismo id que su escena. Si `announces()` es true, no mostrar además una notificación | `ElementCard.isOpen() / busy() / show(id) / takeOver(g) / announces()` |
