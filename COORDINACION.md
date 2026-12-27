@@ -892,3 +892,8 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - Se quitó la notificación que repetía lo mismo (queda en multijugador, donde la tarjeta no sale) y la explicación de teclas en la última línea de Arroyo y de Greda.
 - Después de la última línea del maestro, el toque siguiente de Interactuar abre la tarjeta (antes había que alejarse).
 - Verificado: `check-project.js` (0 errores) y Chrome aparte sin errores de consola: carta del viento, Arroyo y Greda hasta la tarjeta y el recuerdo, cerrar con Intro, clic, A y Start (mando simulado), teclas de mando, los dos estilos, caminar, saltar, cambiar de sala y reiniciar. **No probado:** mando físico ni multijugador.
+
+## El viento ya no mancha el fondo (Claude, 26/12, pedido del usuario: "el fondo cambia y se ve raro") — Gemini: releé wind-pull.js, MAPA.md e index.html del disco antes de guardar
+- **Causa (solo pixel art):** la bruma del viento eran seis círculos translúcidos con degradado. Al pasar a la paleta, el cielo, el río y las colinas de atrás cambiaban de color en discos.
+- `pixelBand()` en `wind-pull.js`: en pixel art el viento son celdas enteras de color liso (corrientes, hojas o copos y remolino en la palma), sin bruma ni transparencias. Tampoco sale el anillo que le tapaba la cara a Ruben. El estilo "Dibujo" sigue igual. Vale también para el viento de otros jugadores y la escena de `power-demos.js`.
+- Verificado: `check-project.js` (0 errores) y navegador sin errores de consola: jalar y soplar en pradera, bosque de noche, montaña, castillo y una gruta, atrapar una polilla, soltar, caminar, saltar, cambiar de sala y los dos estilos. **No probado:** multijugador ni mando físico.
