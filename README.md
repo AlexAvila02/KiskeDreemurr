@@ -7,7 +7,7 @@ Un juego de aventura y misterio estilo **Metroidvania 2D** en el navegador, con 
 ## 📜 Historia y Premisa
 Ruben y su hermano mayor **Angelo** provienen de un **reino abandonado** rodeado de praderas, montañas y bosques. Su familia era acomodada, pero tras conflictos y guerras quedan pocos sobrevivientes. Ambos soñaban con devolverle el esplendor a su pueblo.
 
-Hace un par de semanas, Angelo partió en busca de respuestas y reconocimiento, dejando **notas con pistas y sellos lacrados** en su trayecto. Ruben toma su espada y emprende la marcha para encontrarlo.
+Hace un par de semanas, Angelo partió en busca de respuestas y reconocimiento, dejando **cartas con pistas** en su trayecto: son los puntos de guardado, y cada una despierta un recuerdo de los dos hermanos. Ruben toma su espada y emprende la marcha para encontrarlo.
 
 ---
 

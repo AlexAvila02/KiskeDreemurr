@@ -923,3 +923,11 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - `animation-registry.js`: se quitó el respaldo que envolvía `game.update` para un `main.js` viejo; ya no se usaba.
 - `scripts/play-test.js` (nuevo): juega solo en unos 12 s. Ver MAPA.md → "Pruebas".
 - Verificado: `check-project.js` (0 errores), `play-test.js` con los mismos resultados antes y después, y las 26 salas idénticas dato por dato (plataformas, enemigos y piedras). **No probado:** multijugador, mando ni táctil.
+
+## Cartas de Angelo: puntos de guardado con flashbacks (Claude, 27/12, pedido del usuario) — Gemini: releé main.js, world.js, player.js, notes.js, journal.js, memories.js, save-game.js, progress.js, controls.js, abyss.js, multiplayer.js, levels-*.js, MAPA.md, docs/LORE.md e index.html del disco antes de guardar
+- **8 cartas** en 25 salas (1, 4, 6, 8, 10, 17, 21, 24); cada una dice hacia dónde siguió Angelo. Las demás notas pasaron a carteles de madera o inscripciones, o se quitaron.
+- Leer una carta guarda ahí. **Cambia la muerte:** antes se reaparecía en la misma sala; ahora, en la última carta leída (en multijugador, igual que antes). Lo juntado no se pierde. Las partidas viejas siguen donde estaban.
+- La primera lectura trae un flashback. El de la sala 1 da el viento al terminar (reemplaza al recuerdo de `memories.js`). Esc lo salta; Intro, interactuar, A o un toque pasan la línea.
+- `js/flashbacks.js` y `js/flashback-scenes.js` (nuevos). Cómo sumar una carta: MAPA.md → "Cartas de Angelo".
+- Tres enemigos (salas 1, 6 y 17) se corrieron para que no ataquen al reaparecer, y la protección al reaparecer pasó de 1 a 2 segundos.
+- Verificado: `check-project.js` (0 errores), `play-test.js` (con controles nuevos para cartas, flashbacks y muerte) y Chrome en tiempo real sin errores de consola: carta 1 completa hasta la tarjeta del viento, la del puente saltada con Esc, las 8 escenas en los dos estilos y reaparecer en las 8 cartas sin recibir golpes en 8 segundos. **No probado:** multijugador, mando, táctil ni cómo suena.

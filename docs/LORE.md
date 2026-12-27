@@ -8,10 +8,14 @@ Ruben y su hermano mayor **Angelo** (unos años mayor) vienen de un **reino aban
 
 Hace un par de semanas Angelo partió sin dar señales. Dejó **notas con pistas** para Ruben. Ruben sale a buscarlo.
 
-## Mecánica narrativa clave: las notas de Angelo
-Las notas son el hilo del misterio y el reemplazo natural del "Códice Antiguo" del HUD:
-- Se encuentran en el mundo y se leen con **E** (`dialog-speaker` = "Nota de Angelo").
-- Cada nota apunta a la siguiente zona o a una habilidad que Ruben necesita.
+## Mecánica narrativa clave: las cartas de Angelo
+**Decisión del usuario (27/12):** las cartas son los puntos de guardado, están repartidas por el mapa y cada una da una pista de hacia dónde va Angelo. Cada carta empieza a leerse, la pantalla se oscurece y entra un flashback de los hermanos. En la primera, Ruben recuerda cómo jugaban con el viento y por eso puede usarlo.
+
+Camino de las cartas: portón (viento) → claro de las luciérnagas → Montaña Gris (brújula) → puente del castillo → salón del trono → torre del este → canteras → montaña que humea (farol: la noche en que Angelo se fue).
+
+Las cartas son el hilo del misterio y el reemplazo natural del "Códice Antiguo" del HUD:
+- Se encuentran en el mundo y se leen con **ARRIBA** (`speaker` = "Carta de Angelo").
+- Cada carta apunta a la siguiente zona o a una habilidad que Ruben necesita.
 - Ejemplos para la primera zona:
   1. *"Ruben: si lees esto, no me esperes en casa. Seguí el camino viejo hacia el bosque. — A."*
   2. *"Las piedras del puente se mueven. Papá decía que el reino se defendía con ingenio, no solo con espada."* (enseña agarrar/lanzar objetos)
@@ -29,7 +33,7 @@ Las notas son el hilo del misterio y el reemplazo natural del "Códice Antiguo" 
 
 ### Los recuerdos devuelven los poderes
 Ruben **perdió la memoria**. Los poderes elementales no se "ganan": se **recuerdan**. Una carta especial de Angelo (o la lección de un maestro) le devuelve un pedazo de su pasado, y con ese recuerdo vuelve a saber usar el elemento. El juego termina cuando Ruben aprende el último elemento y **recuerda todo su pasado**, que está ligado a la búsqueda de Angelo.
-- *En el juego:* `js/memories.js` muestra el recuerdo (tinte sepia y dos líneas cortas) al aprender viento o agua.
+- *En el juego:* `js/memories.js` muestra el recuerdo (tinte sepia y dos líneas cortas) al aprender el agua; el viento se recuerda en el flashback de la primera carta (`js/flashback-scenes.js`).
 
 ### Orden de los elementos
 1. **Viento** — el que recomiendan los sabios para empezar: nos rodea a todos, y hasta quien agita una mano ya lo está empujando. Además está en los otros tres (el fuego necesita aire, el agua lo lleva dentro, la tierra en parte también). *En el juego: carta azul de Angelo en la sala 1.*

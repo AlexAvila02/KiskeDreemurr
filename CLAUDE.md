@@ -22,6 +22,7 @@ Varios agentes de IA pueden trabajar en paralelo en esta carpeta. Sigue este flu
      - `onAction(game, action) → true` consume la acción · `onBeforeRoomLoad(game, index, sx, sy)` · `onRoomLoad(game, room, index, prevIndex, sx, sy)`
      - `onFreezeInput(game) → true` · `onAfterPlayerUpdate(game)` · `onBlockExits(game) → true` · `onKeepDialog(game) → true` · `onBeforeTogglePause(game, force) → true` · `onPlayerHurt(game, amount)`
      - Compartidos: apuntado ratón/stick → `window.Aim`; ruidos y tonos sintetizados → `window.SoundKit`; pose del brazo → `player.setArmPose(fuente, pose, ángulo)`; virtudes → `player.mods`.
+     - `onRenderScene(game, ctx) → true` (pantalla propia en lugar del mundo)
      - `onRestartGame(game)` (solo progreso propio: las salas se copian en cada partida) · `onRenderWorld(game, ctx, camera)`
    - **Cola de Salas (`window.PendingRooms`)**: Puedes definir nuevas salas en un archivo separado empujando configuraciones a `window.PendingRooms = window.PendingRooms || []; window.PendingRooms.push({ id: 4, ... })` o llamando `window.gameInstance.world.registerRoom({...})`.
 

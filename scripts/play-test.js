@@ -6,8 +6,8 @@
  *   CHROME_PATH=<ejecutable>               si no encuentra Chrome ni Edge
  *
  * Complementa a check-project.js (sintaxis y salas). Revisa: menú, caminar, saltar, atacar,
- * cambiar de sala, recorrer todas las salas dibujándolas en los dos estilos, monedas, muerte,
- * guardar y CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
+ * cambiar de sala, recorrer todas las salas y los flashbacks de las cartas dibujándolos en los
+ * dos estilos, monedas, muerte, leer una carta (flashback, viento y guardado), CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
  * Falla si aparece cualquier error de consola.
  *
  * No prueba: multijugador, mando, pantallas táctiles, sonido ni cómo se ve.
@@ -223,9 +223,43 @@ async function playing({ openGame, freezeLoop, run, key, check, title }) {
     step(120);
     return { dead, alive: !g.player.dead, full: g.player.hp === g.player.maxHp, coins: Coins.total, room: g.world.currentRoomIndex };
   `);
-  check('Muere, reaparece en la misma sala y pierde la mitad de las monedas',
-    death.dead && death.alive && death.full && death.coins === 51 && death.room === 1, death);
+  check('Sin cartas leídas, muere y vuelve al principio con la mitad de las monedas',
+    death.dead && death.alive && death.full && death.coins === 51 && death.room === 0, death);
 
+  title('Carta de Angelo');
+  const near = await run(`
+    const g = gameInstance;
+    g.loadRoom(1, 350, 410); step(20);
+    return { wind: WindPull.isUnlocked(), saved: !!g.savePoint };
+  `);
+  await key('ArrowUp', true);
+  await run('step(2)');
+  await key('ArrowUp', false);
+  const read = await run('step(40); return { phase: Flashbacks.phase(), paused: gameInstance.isPaused, wind: WindPull.isUnlocked(), at: gameInstance.savePoint, text: !gameInstance.dialogBox.classList.contains("hidden") };');
+  check('Leer la carta guarda ahí y empieza el recuerdo, todavía sin viento',
+    !near.wind && !near.saved && read.phase === 'read' && read.text && read.paused && !read.wind && read.at && read.at.room === 1, { near, read });
+  await key('Escape', true);
+  await key('Escape', false);
+  const skipped = await run('const p = Flashbacks.phase(); step(160); return { p, now: Flashbacks.phase(), paused: gameInstance.isPaused, wind: WindPull.isUnlocked() };');
+  check('Esc salta el recuerdo, no abre la pausa y el viento queda aprendido',
+    skipped.p === 'out' && !skipped.now && !skipped.paused && skipped.wind, skipped);
+  const again = await run(`
+    const g = gameInstance;
+    g.loadRoom(4, 260, 310); step(20); Notes.read(g);
+    let frames = 0;
+    while (Flashbacks.isPlaying() && frames < 6000) { g.finishTyping(); step(10); frames += 10; }
+    const first = { frames, at: g.savePoint.room, seen: Flashbacks.seen('luciernagas') };
+    g.activeNote = null; g.hideDialog(); step(5); Notes.read(g);
+    return { first, repeats: Flashbacks.isPlaying(), open: !!g.activeNote };
+  `);
+  check('Un recuerdo termina solo y no se repite al volver a leer', again.first.seen && again.first.at === 4 && again.first.frames < 6000 && !again.repeats && again.open, again);
+  const back = await run(`
+    const g = gameInstance;
+    g.loadRoom(5, 80, 410); step(20);
+    g.player.invulnerableTimer = 0; g.killPlayer('hit'); step(150);
+    return { room: g.world.currentRoomIndex, alive: !g.player.dead, playing: !g.isPaused };
+  `);
+  check('Al morir vuelve a la última carta leída', back.room === 4 && back.alive && back.playing, back);
 }
 
 const allRooms = (pixel) => async ({ openGame, run, check, title }) => {
@@ -252,6 +286,21 @@ const allRooms = (pixel) => async ({ openGame, run, check, title }) => {
     return { n, bad, pixel: PixelArt.enabled };
   `);
   check(`Se recorren y se dibujan las ${rooms.n} salas`, rooms.n >= 25 && !rooms.bad.length && rooms.pixel === pixel, rooms);
+  const letters = await run(`
+    const g = gameInstance, bad = [], ids = [];
+    g.world.rooms.forEach((r, i) => (r ? r.tablets || [] : []).forEach((tab) => {
+      if (!tab.letter) return;
+      ids.push(tab.letter);
+      g.loadRoom(i, tab.x, 410); step(1);
+      if (!Flashbacks.play(g, tab)) { bad.push(tab.letter); return; }
+      const lines = new Set();
+      for (let k = 0; k < 400 && Flashbacks.isPlaying(); k++) { g.finishTyping(); step(20); lines.add(Flashbacks.line()); }
+      if (Flashbacks.isPlaying() || !Flashbacks.seen(tab.letter) || !lines.has(FlashbackScenes[tab.letter].lines.length - 1)) bad.push(tab.letter);
+      g.activeNote = null; g.hideDialog();
+    }));
+    return { n: ids.length, bad, extra: FlashbackScenes.ids.filter((id) => !ids.includes(id)) };
+  `);
+  check(`Se ven enteros los ${letters.n} flashbacks de las cartas`, letters.n >= 8 && !letters.bad.length && !letters.extra.length, letters);
 };
 
 async function saves({ openGame, run, check, title }) {
@@ -261,6 +310,8 @@ async function saves({ openGame, run, check, title }) {
     document.getElementById('btn-start').click();
     const g = gameInstance;
     g.loadRoom(4, 200, 410); step(10);
+    SaveGame.setPoint(g, g.world.rooms[4].tablets.find((t) => t.letter));
+    g.loadRoom(5, 80, 410); step(10);
     g.world.rooms[2].keyItem.collected = true; g.player.keys = 1;
     WaterControl.learn(g); EarthPower.learn(g);
     g.journal.save.notes['1:0'] = true; g.journal.persist();
@@ -269,7 +320,7 @@ async function saves({ openGame, run, check, title }) {
   `);
   await openGame();
   const after = await run(`document.getElementById('btn-continue').click(); step(10); ${STATE}`);
-  check('Vuelve a la misma sala con monedas, llave y poderes', after.room === before.room && after.coins === before.coins &&
+  check('Vuelve a la última carta con monedas, llave y poderes', after.room === before.room && after.coins === before.coins &&
     after.keys === 1 && after.key && after.wind && after.water && after.earth, after);
 
   // El formato de los guardados no puede cambiar: hay partidas reales hechas con él
@@ -307,7 +358,7 @@ async function resetting({ openGame, run, check, title }) {
   title('Guardado dañado');
   await openGame();
   await run(`localStorage.clear();
-    for (const k of ['partida', 'diario', 'monedas', 'abismo', 'tierra', 'tarjetas_elemento', 'recuerdos', 'agua', 'agua_maestria', 'energia'])
+    for (const k of ['partida', 'diario', 'monedas', 'abismo', 'tierra', 'tarjetas_elemento', 'recuerdos', 'cartas', 'agua', 'agua_maestria', 'energia'])
       localStorage.setItem('ruben_' + k + '_v1', '{roto');`);
   await openGame();
   const broken = await run(`document.getElementById('btn-start').click(); step(30); ${STATE}`);
@@ -316,7 +367,7 @@ async function resetting({ openGame, run, check, title }) {
   title('Reiniciar juego');
   await run(`const g = gameInstance;
     WaterControl.learn(g); EarthPower.learn(g); g.journal.save.notes['1:0'] = true; g.journal.persist(); Coins.add(50);
-    for (const k of ['agua_maestria', 'energia', 'recuerdos', 'tarjetas_elemento']) localStorage.setItem('ruben_' + k + '_v1', '1');
+    for (const k of ['agua_maestria', 'energia', 'recuerdos', 'cartas', 'tarjetas_elemento']) localStorage.setItem('ruben_' + k + '_v1', '1');
     localStorage.setItem('ruben_volumen_v1', '{"music":0.3,"sfx":0.6}');
     g.togglePause(true);
     const b = document.getElementById('btn-pause-newgame'); b.click(); b.click(); step(120);`);
@@ -325,7 +376,7 @@ async function resetting({ openGame, run, check, title }) {
     !reset.wind && !reset.water && !reset.earth, reset);
   const kept = JSON.parse(await run(`return ${SAVES}`));
   // Diario, monedas y partida se vuelven a guardar en cero; lo demás no tiene que quedar
-  const left = Object.keys(kept).filter((k) => /_(agua|agua_maestria|energia|tierra|recuerdos|tarjetas_elemento)_v1$/.test(k));
+  const left = Object.keys(kept).filter((k) => /_(agua|agua_maestria|energia|tierra|recuerdos|cartas|tarjetas_elemento)_v1$/.test(k));
   check('No queda guardado ningún poder, recuerdo ni tarjeta', !left.length, left);
   check('Las opciones (volumen) se conservan', kept.ruben_volumen_v1 === '{"music":0.3,"sfx":0.6}', kept.ruben_volumen_v1);
   await openGame();

@@ -42,6 +42,7 @@ window.GameHooks = window.GameHooks || {};
 | `onEnemyTarget` | `(game, enemy) → objeto` | A quién persigue y ataca cada enemigo este cuadro (`{x, y, width, height, takeDamage}`). Sin respuesta → `game.player`. Lo usa el multijugador (jugador más cercano). |
 | `onPlayerFall` | `(game) → true` | Ruben cayó al vacío. Devolver `true` consume la muerte (los abismos de `abyss.js` lo llevan a una gruta). |
 | `onRenderWorld` | `(game, ctx, cam)` | Dibujo en coordenadas del mundo, por delante de Ruben. Para dibujar **detrás** de Ruben usá la capa `world` de `AnimationRegistry.registerLayer`. |
+| `onRenderScene` | `(game, ctx) → true` | Dibuja una pantalla propia **en lugar** del mundo (flashbacks). El estilo pixel art se le aplica igual. |
 | `onAfterRender` | `(game, ctx)` | Cuadro completamente dibujado en `#gameCanvas`. Lo usa `pixel-art.js` para convertirlo. |
 
 Orden de un cuadro (`main.update`): `onBeforeUpdate` → [si corre: `onFreezeInput` →
@@ -62,10 +63,18 @@ resetearlo a mano.
 - **No cambiar los nombres guardados ni la forma de los datos:** hay partidas hechas con ellos.
 - Las preferencias (volumen, controles, estilo, mi música, nombre) siguen en sus archivos: no son progreso y no se borran al reiniciar.
 
+## Cartas de Angelo (puntos de guardado y flashbacks)
+
+- **Carta** = nota con `letter: 'id'` en `room.tablets`. Al leerla se guarda ahí (`SaveGame.setPoint`): al morir y con CONTINUAR, Ruben vuelve a la **última carta leída** (sin ninguna, al principio). Llaves, monedas, muros y poderes se guardan siempre: nada obtenido se pierde.
+- La primera vez trae un flashback: la carta empieza a leerse, oscurece, recuerdo, y vuelve la carta entera. La primera (`viento`, sala 1) da el viento **al terminar** el recuerdo.
+- **Carta nueva:** `letter: 'id'` en la sala y una entrada con ese id en `SCENES` (`js/flashback-scenes.js`). Que el texto diga hacia dónde siguió Angelo, y que ningún enemigo la alcance (Ruben reaparece ahí).
+- Hoy: salas 1, 4, 6, 8, 10, 17, 21 y 24.
+- Carteles (`style: 'cartel'`) y lápidas (`style: 'inscripcion'`): solo texto; no guardan ni cuentan como cartas.
+
 ## Pruebas
 
 - `node scripts/check-project.js`: sintaxis y salas, al instante. Después de cada edición.
-- `node scripts/play-test.js` (~12 s): juega solo en Chrome o Edge sin ventana: moverse, pelear, cambiar de sala, dibujar todas las salas en los dos estilos, morir, guardar, partidas viejas y reiniciar. Correrla antes de subir cambios en `js/`. No cubre multijugador, mando, táctil, sonido ni cómo se ve. Si se agrega una función importante, sumarle su control ahí.
+- `node scripts/play-test.js` (~12 s): juega solo en Chrome o Edge sin ventana: moverse, pelear, cambiar de sala, dibujar todas las salas y los flashbacks en los dos estilos, morir, leer una carta, guardar, partidas viejas y reiniciar. Correrla antes de subir cambios en `js/`. No cubre multijugador, mando, táctil, sonido ni cómo se ve. Si se agrega una función importante, sumarle su control ahí.
 
 ## Archivos (en el orden de carga de `index.html`)
 
@@ -104,13 +113,15 @@ Si una flecha dice "→ usa X", X tiene que cargarse antes.
 | `quarry.js` | Claude | Decorados de la cantera (`props`: `quarry-crane`, `stone-blocks`, `mine-mouth`; capa world orden 48) y el dibujo del cantero (`NPCLooks.stonecutter`) | `Quarry`, `NPCLooks.stonecutter` |
 | `npcs.js` | Claude | NPC, diálogos, burbuja de texto; dibujos del pastor y el maestro (leen `npc.fx`). Otros dibujos: `window.NPCLooks[look](ctx, n, cam, t, hablando, mira, bocaAbierta)` | `NPCs` |
 | `npc-reactions.js` | Claude | Reacciones de los maestros a los poderes: mojados (el Maestro del Agua junta el agua en una bola y la devuelve; el pastor se sacude) y con viento (pelo y ojos). Escribe `npc.fx` → usa `WindPull.strongestAt`, `WaterCore`, `NPCs.drawBubble`. `splash(g, npc, vol, vx, quién)`: el maestro devuelve el agua al que lo mojó | `NpcReactions` |
-| `notes.js` | Claude | Cartel "↑ Leer" de las notas de Angelo → usa `NPCs.drawBubble` | — |
+| `notes.js` | Claude | Cartel "↑ Leer / Guardar" de cartas y carteles → usa `NPCs.drawBubble`. Leer una carta guarda y abre su flashback | `Notes` |
+| `flashbacks.js` | Claude | Pasa los flashbacks de las cartas: oscurecer, escena, volver. En multijugador no se ven (no se puede pausar a los demás). Se carga **antes** que `pixel-art.js` | `Flashbacks` |
+| `flashback-scenes.js` | Claude | Las 8 escenas: textos, hermanos y dibujo. Ver "Cartas de Angelo" | `FlashbackScenes` |
 | `water-core.js` | Claude | Superficie con olas, nado, gotas / bruma / burbujas, charcos, esfera de agua (`drawOrb`), viento de cualquier jugador sobre el agua, salpicaduras de los demás jugadores al nadar / pisar charcos, sonidos → usa `SoundKit`, `WindPull.bands/forceFrom` | `WaterCore` (interna) |
 | `water-quest.js` | Claude | Campanas y escena de las macetas (sala 12) → usa `WaterCore`. `saveState(room)` / `restoreState(room, datos)`: los usa `save-game.js` para guardar campanas y macetas | `WaterQuest` (interna) |
 | `water-power.js` | Claude | Dominio del Agua: orbe, disparo, esfera guiada, maestría (cada lanzamiento da tamaño y alcance: `orbRadius`, `shotSpeed`, `shotLife`; +77% = mejora, tope +150%). Saca agua de `room.water`, de charcos y de `room.springs: [{ x, y, w }]` (agua de decorados que no se agota: y = superficie) → usa `WaterCore`, `WaterQuest`, `Aim` | `WaterControl` |
 | `earth-power.js` | Claude | Dominio de la Tierra: acción `earth` (Q / V, RT; antes de aprenderla RT ataca) levanta pilares de roca (`type: 'earth'` en `room.platforms`, pool de 3, 12 s) que alzan a Ruben, lanzan enemigos y abren la mina de la sala 23 (`prop.earthSeal` → salida a la 24). Maestra vía `window.ElementTeachers.earth`. Guardado `ruben_tierra_v1` → usa `Aim.mousePoint`, `Stamina.spend`, `SoundKit` | `EarthPower` |
 | `master-shop.js` + `css/master-shop.css` | Claude | Casa del Maestro Arroyo: puerta de la sala 12 (se abre con `room.potQuest.phase === 'finished'`), interior (sala 25, `hideOnMap`, pintado en la capa world 47 y 51) y tienda: pociones a 45 monedas (`PRICE`). Un NPC con `shop: true` la abre después de sus líneas (`npcs.js`) | `MasterShop.open(g) / close() / isOpen()` |
-| `memories.js` | Claude | Recuerdos de Ruben: al aprender un elemento (viento, agua) muestra un recuerdo con Angelo (viñeta sepia y líneas que avanzan solas, sin bloquear). Elemento nuevo = una entrada en `MEMORIES` | `Memories` |
+| `memories.js` | Claude | Recuerdos de Ruben: al aprender el agua muestra un recuerdo con Angelo (viñeta sepia y líneas que avanzan solas, sin bloquear). Elemento nuevo = una entrada en `MEMORIES` | `Memories` |
 | `power-demos.js` | Claude | Escenas animadas de los poderes (Ruben con su ropa, un bicho y el poder con los dibujos del juego) para la tarjeta. Poder nuevo = una entrada en `DEMOS` → usa `Player`, enemigos, `TerrainArt`, `WindPull.drawBand / applyNetFx`, `WaterControl.drawStream`, `WaterCore.drawOrb`, `EarthPower.drawPillar` | `PowerDemos.create(id)` |
 | `element-card.js` | Claude | Tarjeta al aprender un poder: nombre, escena, una frase y las teclas (teclado o mando, según lo último que se usó) que se iluminan con la escena. Poder nuevo = una entrada en `CARDS` con el mismo id que su escena. Si `announces()` es true, no mostrar además una notificación | `ElementCard.isOpen() / busy() / show(id) / takeOver(g) / announces()` |
 | `multiplayer.js` | Claude | Cooperativo hasta 4 (PeerJS/WebRTC, CDN): anfitrión = servidor de enemigos, mundo y sala; los demás se dibujan como Ruben con su color · `Multiplayer.others()` = los demás de esta sala | `Multiplayer` |
