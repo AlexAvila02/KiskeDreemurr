@@ -944,5 +944,5 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - **Ahora:** esa carta se lee en pausa (aviso "[Intro para seguir]"; sola pasa a los 13 s) y de ahí se abre la tarjeta. "Partida guardada" sale al cerrarla. Las demás cartas, igual que antes.
 - Verificado: `check-project.js` (0 errores), `play-test.js` (con un control nuevo: una dirección apretada no mueve a Ruben entre la carta y la tarjeta) y navegador en tiempo real pasando la carta con un clic, sin errores de consola. **No probado:** mando ni táctil.
 
-## Versión a la vista: "kas 0.0.3" (Claude, 27/12, pedido del usuario)
-- Reemplaza a "alpha 0.0.2" en `#game-version` (`index.html`).
+## Versión a la vista: "alpha 0.0.3" (Claude, 27/12, pedido del usuario)
+- Reemplaza a "alpha 0.0.2" (y a un "kas 0.0.3" que fue un error de tipeo) en `#game-version` (`index.html`).
