@@ -240,9 +240,27 @@ async function playing({ openGame, freezeLoop, run, key, check, title }) {
     !near.wind && !near.saved && read.phase === 'read' && read.text && read.paused && !read.wind && read.at && read.at.room === 1, { near, read });
   await key('Escape', true);
   await key('Escape', false);
-  const skipped = await run('const p = Flashbacks.phase(); step(160); return { p, now: Flashbacks.phase(), paused: gameInstance.isPaused, wind: WindPull.isUnlocked() };');
-  check('Esc salta el recuerdo, no abre la pausa y el viento queda aprendido',
-    skipped.p === 'out' && !skipped.now && !skipped.paused && skipped.wind, skipped);
+  const skipped = await run('const p = Flashbacks.phase(); step(160); return { p, now: Flashbacks.phase(), paused: gameInstance.isPaused, wind: WindPull.isUnlocked(), menu: !gameInstance.pauseModal.classList.contains("hidden") };');
+  check('Esc salta el recuerdo, no abre la pausa y la carta espera en pausa',
+    skipped.p === 'out' && skipped.now === 'letter' && skipped.paused && !skipped.wind && !skipped.menu, skipped);
+  // Con una dirección apretada: Ruben no se tiene que mover entre la carta y la tarjeta
+  await key('ArrowRight', true);
+  await key('Enter', true);
+  await key('Enter', false);
+  const card = await run(`
+    const g = gameInstance, x = g.player.x;
+    let frames = 0;
+    while (!ElementCard.isOpen() && frames < 60) { g.keys.ArrowRight = true; step(1); frames++; }
+    const r = { frames, moved: g.player.x - x, open: ElementCard.isOpen(), paused: g.isPaused, wind: WindPull.isUnlocked(),
+      noted: !!(Progress.read('diario') || { notes: {} }).notes['1:0'], text: !g.dialogBox.classList.contains('hidden') };
+    ElementCard.close(); step(2);
+    r.after = { paused: g.isPaused, told: g.notification.textContent, phase: Flashbacks.phase() };
+    return r;
+  `);
+  await key('ArrowRight', false);
+  check('De la carta se pasa a la tarjeta del viento sin poder moverse en el medio',
+    card.open && card.paused && card.frames <= 3 && card.moved === 0 && card.wind && card.noted && !card.text &&
+    !card.after.paused && !card.after.phase && card.after.told === 'Partida guardada', card);
   const again = await run(`
     const g = gameInstance;
     g.loadRoom(4, 260, 310); step(20); Notes.read(g);

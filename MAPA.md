@@ -66,7 +66,7 @@ resetearlo a mano.
 ## Cartas de Angelo (puntos de guardado y flashbacks)
 
 - **Carta** = nota con `letter: 'id'` en `room.tablets`. Al leerla se guarda ahí (`SaveGame.setPoint`): al morir y con CONTINUAR, Ruben vuelve a la **última carta leída** (sin ninguna, al principio). Llaves, monedas, muros y poderes se guardan siempre: nada obtenido se pierde.
-- La primera vez trae un flashback: la carta empieza a leerse, oscurece, recuerdo, y vuelve la carta entera. La primera (`viento`, sala 1) da el viento **al terminar** el recuerdo.
+- La primera vez trae un flashback: la carta empieza a leerse, oscurece, recuerdo, y vuelve la carta entera. La primera (`viento`, sala 1) da el viento **al terminar** el recuerdo: el juego sigue en pausa hasta pasar la carta y de ahí va directo a la tarjeta del poder (así con toda carta `style: 'aire'`).
 - **Carta nueva:** `letter: 'id'` en la sala y una entrada con ese id en `SCENES` (`js/flashback-scenes.js`). Que el texto diga hacia dónde siguió Angelo, y que ningún enemigo la alcance (Ruben reaparece ahí).
 - Hoy: salas 1, 4, 6, 8, 10, 17, 21, 24 y 27.
 - Carteles (`style: 'cartel'`) y lápidas (`style: 'inscripcion'`): solo texto; no guardan ni cuentan como cartas.

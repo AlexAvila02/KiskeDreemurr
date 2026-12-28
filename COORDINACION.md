@@ -938,3 +938,8 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - `js/wind-glide.js`: Tobías enseña a **planear**. Si el viento no está aprendido, manda a leer la carta de la sala 1. Un emblema de la sala 29 solo se alcanza planeando.
 - Para otro jefe: `heavy`, `onWater` y `harmless` (MAPA.md → `boss-terron.js`).
 - Verificado: `check-project.js` (0 errores), `play-test.js` (con controles nuevos: jefe de las dos maneras y planeo) y Chrome sin errores de consola: el camino 12 → 11 caminando, las raíces, Tobías con y sin viento hasta la tarjeta, la carta 30 segundos sin que nadie la alcance, capturas de los dos estilos y la copia de red del jefe. **No probado:** una persona jugándolo (dificultad), multijugador real, mando, táctil ni cómo suena.
+
+## De la carta del viento directo a su tarjeta (Claude, 27/12, pedido del usuario) — Gemini: releé flashbacks.js, MAPA.md e index.html del disco antes de guardar
+- **Error:** al terminar el flashback de la sala 1 el juego se despausaba con la carta abierta; Ruben se movía un momento y, al alejarse, saltaba la tarjeta del poder.
+- **Ahora:** esa carta se lee en pausa (aviso "[Intro para seguir]"; sola pasa a los 13 s) y de ahí se abre la tarjeta. "Partida guardada" sale al cerrarla. Las demás cartas, igual que antes.
+- Verificado: `check-project.js` (0 errores), `play-test.js` (con un control nuevo: una dirección apretada no mueve a Ruben entre la carta y la tarjeta) y navegador en tiempo real pasando la carta con un clic, sin errores de consola. **No probado:** mando ni táctil.
