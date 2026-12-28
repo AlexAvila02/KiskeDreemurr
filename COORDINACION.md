@@ -943,3 +943,6 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - **Error:** al terminar el flashback de la sala 1 el juego se despausaba con la carta abierta; Ruben se movía un momento y, al alejarse, saltaba la tarjeta del poder.
 - **Ahora:** esa carta se lee en pausa (aviso "[Intro para seguir]"; sola pasa a los 13 s) y de ahí se abre la tarjeta. "Partida guardada" sale al cerrarla. Las demás cartas, igual que antes.
 - Verificado: `check-project.js` (0 errores), `play-test.js` (con un control nuevo: una dirección apretada no mueve a Ruben entre la carta y la tarjeta) y navegador en tiempo real pasando la carta con un clic, sin errores de consola. **No probado:** mando ni táctil.
+
+## Versión a la vista: "kas 0.0.3" (Claude, 27/12, pedido del usuario)
+- Reemplaza a "alpha 0.0.2" en `#game-version` (`index.html`).
