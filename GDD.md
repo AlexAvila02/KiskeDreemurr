@@ -76,7 +76,7 @@ Para que cualquier agente pueda agregar, modificar o reemplazar animaciones sin 
 - [x] **Hito 3 — Primeras 4 Salas y Arte Procedural:** Salas 0 a 3 (*Praderas del Reino Caído*, *El Portón Norte*, *Altozano del Molino*, *Bosque de los Susurros*), motor `CodeArt`, continuidad de fondos (`bg-continuity.js`) y enemigos con línea de visión y colisiones reales.
 - [x] **Hito 4 — Expansión de Biomas (Salas 4 a 10) y Diario de Progresión (`levels-expansion.js` + `journal.js`):**
   - **Bosque (Salas 4 y 5):** *Claro de las Luciérnagas* y *Raíces del Roble Viejo* (muro de raíces quebradizo y ascenso por las copas).
-  - **Montaña Gris (Salas 6, 7 y 8):** *Senda de la Montaña Gris*, *Cornisa del Viento Helado* y *Puente del Paso Helado* (rastrillo oxidado quebradizo).
+  - **Montaña Gris (Salas 6, 28, 27, 7 y 8):** *Senda de la Montaña Gris*, *Cornisa del Viento Helado*, *Barrizal del Deshielo*, *Guarida de Terrón* (jefe) y *Puente del Paso Helado* (rastrillo oxidado quebradizo; por el techo se sube a la *Hondonada del Pastor*, sala 11).
   - **Castillo Abandonado (Salas 9 y 10):** *Murallas del Castillo* y *Salón del Trono Olvidado* con el Sello del Reino.
   - **Diario y Árbol de Virtudes:** 8 tipos de reliquias/recuerdos y 3 ramas pasivas (*Corazón*, *Acero*, *Viento*).
 - [x] **Hito 5 — Optimización GC y Object Pooling (60 FPS):**

@@ -329,7 +329,7 @@ async function windRoad({ openGame, run, check, title }) {
   await run(`document.getElementById('btn-start').click(); step(30);
     window.fight = (turn) => {
       const g = gameInstance, p = g.player;
-      g.loadRoom(28, 300, 410);
+      g.loadRoom(7, 300, 410);
       g.player.x = 560;
       const b = Terron.boss();
       let frames = 0, gates = 0;
@@ -342,6 +342,36 @@ async function windRoad({ openGame, run, check, title }) {
       g.keys = {}; Aim.touch(null); step(30);
       return { won: !b.alive, seconds: Math.round(frames / 60), gates, open: !g.world.getCurrentRoom().platforms.some((o) => o.gate), saved: Terron.isDefeated() };
     };`);
+  // El jefe (7) y el Maestro del Viento (11) están en la montaña, no del lado de la Laguna (12)
+  const road = await run(`
+    const g = gameInstance, p = g.player, rooms = g.world.rooms;
+    const to = (i) => rooms[i].exits.map((e) => e.targetRoom);
+    // Salas a las que se llega desde la Laguna sin volver a subir al Claro (sala 4)
+    const seen = new Set([12]), queue = [12];
+    while (queue.length) for (const j of to(queue.pop())) if (j !== 4 && !seen.has(j)) { seen.add(j); queue.push(j); }
+    const walk = (room, x, y, k, goal) => {
+      g.loadRoom(room, x, y); g.enemies.length = 0;
+      let n = 0;
+      for (; g.world.currentRoomIndex !== goal && n < 1500; n++) {
+        g.isPaused = false; p.hp = p.maxHp; g.keys = { [k]: true };
+        if (n % 20 === 0) g.doAction('jump');
+        g.update(g.STEP);
+      }
+      g.keys = {}; step(90);
+      return g.world.currentRoomIndex;
+    };
+    const r = { lagoon: [...seen].filter((j) => j === 7 || j === 11), road: [to(6).includes(28), to(28).includes(27), to(27).includes(7), to(7).includes(8)] };
+    // Del Puente a lo de Tobías: piedra de la campanilla → último escalón → hueco del techo
+    g.loadRoom(8, 850, 170); g.enemies.length = 0; step(30);
+    const press = (n, k) => { for (let i = 0; i < n; i++) { g.keys = { [k]: true, Space: true }; g.update(g.STEP); } g.keys = {}; };
+    g.doAction('jump'); press(18, 'ArrowRight'); g.doAction('jump'); press(16, 'ArrowRight'); step(50);
+    r.step = { x: Math.round(p.x), feet: Math.round(p.y + p.height) };
+    g.doAction('jump'); press(20, 'none'); g.doAction('jump'); press(30, 'none'); step(120);
+    r.up = g.world.currentRoomIndex; r.stands = p.isGrounded && p.x > 130;
+    r.down = walk(11, 145, 410, 'ArrowLeft', 8);
+    return r;`);
+  check('Terrón y Tobías quedan en la montaña: del Puente se sube a la Hondonada y se vuelve a bajar',
+    !road.lagoon.length && road.road.every(Boolean) && road.step.feet === 140 && road.up === 11 && road.stands && road.down === 8, road);
   const ok = (r) => r.won && r.gates === 2 && r.open && r.saved;
   const sword = await run(`return fight((g, p, b, f) => {
     const dx = b.cx - (p.x + 12), k = dx > 0 ? 'ArrowRight' : 'ArrowLeft';
@@ -359,7 +389,7 @@ async function windRoad({ openGame, run, check, title }) {
     const g0 = gameInstance;
     g0.journal.save.notes['1:0'] = true; WindPull.isUnlocked(); WaterControl.learn(g0);
     let hold = 0;
-    g0.loadRoom(28, 300, 410); g0.player.x = 560;
+    g0.loadRoom(7, 300, 410); g0.player.x = 560;
     const b = Terron.boss();
     let frames = 0, swings = 0;
     for (; b.alive && frames < 60 * 150; frames++) {
@@ -448,6 +478,19 @@ async function saves({ openGame, run, check, title }) {
     back: { room: 3, x: 500, y: 410 }, wind: true, water: true, upgraded: true, earth: true, mine: true, memory: true, card: false, energy: true };
   const diff = Object.keys(want).filter((k) => JSON.stringify(want[k]) !== JSON.stringify(old[k]));
   check('Se leen completas', !diff.length, diff.map((k) => `${k}: ${JSON.stringify(old[k])}, esperaba ${JSON.stringify(want[k])}`));
+
+  // 27/12: la Cornisa pasó de la sala 7 a la 28
+  title('Partida guardada en la vieja sala 7');
+  await run(`gameInstance.isPlaying = false;
+    localStorage.clear();
+    localStorage.setItem('ruben_partida_v1', '{"v":1,"room":7,"x":1800,"y":410,"keys":0,"visited":[0,7],"rooms":{}}');
+    localStorage.setItem('ruben_diario_v1', '{"collected":{"7:0":"emblema"},"notes":{},"valor":0,"equipped":[]}');
+    localStorage.setItem('ruben_abismo_v1', '{"falls":1,"back":{"room":7,"x":60,"y":410}}');`);
+  await openGame();
+  const r = await run(`document.getElementById('btn-continue').click(); step(10);
+    const g = gameInstance;
+    return { room: g.world.currentRoomIndex, taken: g.world.rooms[28].collectibles[0].collected, emblems: g.journal.save.collected, back: Abyss.state().back.room };`);
+  check('Sigue en la Cornisa (28), con su emblema', r.room === 28 && r.taken && JSON.stringify(r.emblems) === '{"28:0":"emblema"}' && r.back === 28, r);
 }
 
 async function resetting({ openGame, run, check, title }) {

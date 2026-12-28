@@ -13,7 +13,7 @@ Hace un par de semanas Angelo partió sin dar señales. Dejó **notas con pistas
 
 **Angelo en los flashbacks (decisión del usuario):** es una forma negra y difusa, sin cara ni ropa, porque Ruben se olvidó de cómo era.
 
-Camino de las cartas: portón (viento) → claro de las luciérnagas → Montaña Gris (brújula) → puente del castillo → salón del trono → torre del este → canteras → montaña que humea (farol: la noche en que Angelo se fue).
+Camino de las cartas: portón (viento) → claro de las luciérnagas → Montaña Gris (brújula) → barrizal del deshielo (Terrón) → puente del castillo → salón del trono → torre del este → canteras → montaña que humea (farol: la noche en que Angelo se fue).
 
 Las cartas son el hilo del misterio y el reemplazo natural del "Códice Antiguo" del HUD:
 - Se encuentran en el mundo y se leen con **ARRIBA** (`speaker` = "Carta de Angelo").
@@ -55,7 +55,7 @@ Los niveles existen y son habitables porque los cuatro maestros los mantienen:
 Cada maestro vive en una zona distinta del mapa.
 - **Maestro del Agua (Arroyo)**: cuando Ruben lo encuentra está **rezando**. Al enseñar dice que los mejores sabios están cada vez más convencidos de que la vida viene del agua, y que él cree en sus palabras. *(En el juego. Falta la animación de despedida al terminar el entrenamiento.)*
 - **Maestro del Fuego**: un científico, alguien con grandes conocimientos de química (la combustión). **(pendiente)**
-- **Maestro del Viento (Tobías)**: un viejo pastor. Vive en la Hondonada (sala 11), pasando la guarida de Terrón, el escarabajo de barro. Conoció a Angelo de chico, cuando remontaba cometas en su loma. Enseña a planear, y solo a quien ya mueve el aire. *En el juego.*
+- **Maestro del Viento (Tobías)**: un viejo pastor. Vive en la Hondonada (sala 11), arriba del Puente del Paso Helado (sala 8): se llega subiendo la Montaña Gris, después de vencer a Terrón, el escarabajo de barro (sala 7). Conoció a Angelo de chico, cuando remontaba cometas en su loma. Enseña a planear, y solo a quien ya mueve el aire. *En el juego.*
 - La **Maestra de la Tierra, Greda**, vive en la vieja mina al fondo de las Canteras del Este (sala 23), que tapó con rocas; Bruno el cantero (sala 21) cuenta que la tierra solo escucha a quien ya mueve el aire. Cuando Ruben llega está agachada con la palma en el suelo, escuchando a la tierra. Angelo no logró que le abriera la mina: entró por la chimenea y siguió hacia la montaña, buscando a un sabio que estudia cómo arden las cosas (el Maestro del Fuego). *En el juego.*
 
 ### Energía elemental

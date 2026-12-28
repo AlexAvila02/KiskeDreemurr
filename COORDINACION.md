@@ -951,3 +951,11 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - En todos los flashbacks Angelo se ve como una forma negra y difusa, sin cara ni ropa: Ruben se olvidó de cómo era. **No dibujarle cara ni colores en un recuerdo.** Una escena nueva ya lo dibuja así (`shadow()`).
 - La última línea de la carta del farol decía que Ruben "lo recuerda entero"; ahora dice que la cara de Angelo, todavía no.
 - Verificado: `check-project.js`, `play-test.js` y capturas de las 9 escenas en los dos estilos, sin errores de consola. **No probado:** celular.
+
+## Terrón y Tobías pasan a la Montaña Gris (Claude, 27/12, pedido del usuario) — Gemini: releé levels-expansion.js, levels-viento.js, progress.js, save-game.js, boss-terron.js, MAPA.md, docs/LORE.md, GDD.md e index.html del disco antes de guardar
+- Ya no se conectan con la Laguna (12). Camino nuevo: 6 Senda → 28 Cornisa → 27 Barrizal (carta) → **7 Terrón** → 8 Puente → 9. Del Puente se sube por un hueco del techo a **11 Tobías**, y de ahí siguen 30 Prado y 29 Quebrada (emblema del planeo).
+- **Cambio de números:** la Cornisa era la 7 y ahora es la 28; la guarida era la 28 y ahora es la 7. `progress.js` pasa solo las partidas guardadas en la vieja 7.
+- Terrón queda en el camino principal: hay que vencerlo para llegar al castillo.
+- La Cañada (26) sigue al este de la Laguna, como rincón sin salida con su emblema. La carta de Terrón y los carteles cuentan el camino nuevo.
+- De paso: con CONTINUAR volvían a aparecer los objetos ya juntados. Arreglado en `save-game.js`.
+- Verificado: `check-project.js` (0 errores), `play-test.js` (con controles nuevos: conexiones, subir del Puente a la Hondonada y bajar, partida guardada en la vieja 7) y navegador sin errores de consola: capturas de 7, 8, 11 y 27 y el mapa del reino. **No probado:** una persona jugando el camino entero (dificultad), multijugador, mando ni táctil.

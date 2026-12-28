@@ -90,17 +90,17 @@ Si una flecha dice "→ usa X", X tiene que cargarse antes.
 | `terrain-art.js` | Claude | Suelo, plataformas y muros pintados por zona; pasto que dobla el viento | `TerrainArt` |
 | `enemies.js` | ambos | Escarabajo, polilla, piedras arrojables | clases |
 | `enemies-plus.js` | Claude | Avispa (dash), alacrán (picadura venenosa) y veneno de Ruben | `WaspEnemy`, `ScorpionEnemy`, `window.Poison` · hooks `onAfterUpdate`, `onRenderWorld`, `onRestartGame` |
-| `boss-terron.js` | Claude | Jefe Terrón (sala 28): ataques, barro, raíces que cierran las salidas y barra de vida. `heavy` = el viento y la tierra no lo mueven, `onWater(vx, vy)` = el agua lo ablanda, `harmless` = tocarlo no lastima (también en multijugador). Otro jefe puede usar las mismas tres. Vencido: Progress `viento` → `boss` · usa `WindPull.bands/forceFrom/strongestAt`, `SoundKit` | `TerronBoss`, `Terron.isDefeated() / boss() / fighting()` |
+| `boss-terron.js` | Claude | Jefe Terrón (sala 7): ataques, barro, raíces que cierran las salidas y barra de vida. `heavy` = el viento y la tierra no lo mueven, `onWater(vx, vy)` = el agua lo ablanda, `harmless` = tocarlo no lastima (también en multijugador). Otro jefe puede usar las mismas tres. Vencido: Progress `viento` → `boss` · usa `WindPull.bands/forceFrom/strongestAt`, `SoundKit` | `TerronBoss`, `Terron.isDefeated() / boss() / fighting()` |
 | `controls.js` | Gemini | Teclas reasignables y menú de controles | `ControlsManager` |
 | `player.js` | ambos | Ruben: física, salto regulable, ataque, pose de viento/agua | `Player` |
 | `world.js` | ambos | Salas 0-3, biomas, colisiones; copia las salas por partida | `World` |
 | `menu-nav.js` | Claude | Navegación de menús con teclado/mando | `MenuNavigator` |
 | `bg-continuity.js` | Claude | Fondo continuo entre salas; molino con aspas del viento | `BgContinuity` |
 | `room-kit.js` | Claude | Piezas para armar salas que comparten `levels-*.js` y `abyss.js`: suelo, techo, muro, ruina, enemigos y piedras | `RoomKit { addRoom, ground, ceiling, wall, ruin, crawler, scorpion, shade, wasp, stone }` |
-| `levels-expansion.js` | Claude | Salas 4-12 (`PendingRooms`), parches a 0-3, animación de llegada por un hueco | `LevelsExpansion` |
+| `levels-expansion.js` | Claude | Salas 4-6, 8-12 y 28 (`PendingRooms`), parches a 0-3, animación de llegada por un hueco | `LevelsExpansion` |
 | `levels-torre.js` | Claude | Torre del Este: salas 16-19 (`PendingRooms`) detrás de la puerta tapiada del Salón del Trono; parche a la sala 10 (pared → `breakables` + salida a la 16) en onInit / onRestartGame | `LevelsTorre` |
 | `levels-canteras.js` | Claude | Canteras del Este: salas 20-23 (`PendingRooms`); la salida 19 → 20 está en `levels-torre.js` | — |
-| `levels-viento.js` | Claude | Camino del Maestro del Viento: salas 26-30, entre la Laguna (12) y la Hondonada (11), que están en `levels-expansion.js`. Decorados `reeds` y `stone-basin` | — |
+| `levels-viento.js` | Claude | Camino del Maestro del Viento: 6 → 28 Cornisa → 27 Barrizal → 7 Terrón → 8 Puente; del Puente se sube a la Hondonada (11) y de ahí 30 → 29. La 26 es un rincón de la Laguna (12), sin salida. Las salas 6, 8, 11, 12 y 28 están en `levels-expansion.js`. Decorados `reeds` y `stone-basin` | — |
 | `abyss.js` | Claude | Abismos: caer por un barranco lleva a una gruta con enemigos y un objeto (salas 13-15, `room.abyss`, `hideOnMap`); túnel de vuelta a la sala de origen (hook `onPlayerFall`). En la 13, `mothRow()`: fila de polillas quietas para cruzar rebotando con el tajo hacia abajo | `Abyss` |
 | `journal.js` | Claude | Diario: objetos, notas leídas, estadísticas de Ruben (solo objetos equipados: arma, vestimenta, recuerdos) | `game.journal` |
 | `animation-registry.js` | Gemini | Capas, skins y FX de animación | `AnimationRegistry` |
