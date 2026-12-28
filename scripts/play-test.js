@@ -226,6 +226,22 @@ async function playing({ openGame, freezeLoop, run, key, check, title }) {
   check('Sin cartas leídas, muere y vuelve al principio con la mitad de las monedas',
     death.dead && death.alive && death.full && death.coins === 51 && death.room === 0, death);
 
+  title('Caída a la gruta');
+  const cave = await run(`
+    const g = gameInstance, p = g.player;
+    g.loadRoom(22, 60, 410);
+    const before = g.journal.ownsItem('baston');
+    p.x = 600; p.y = 480;   // adentro del primer foso, debajo del borde
+    let n = 0;
+    while (g.world.currentRoomIndex !== 13 && n++ < 200) step(1);
+    const room = g.world.currentRoomIndex;
+    for (n = 0; !p.isGrounded && n < 200; n++) step(1);
+    step(2);
+    return { before, room, x: Math.round(p.x), hp: p.hp, owns: g.journal.ownsItem('baston'), told: g.notification.textContent };
+  `);
+  check('La primera caída lleva a la Gruta del Eco y da la vara larga al tocar el piso',
+    !cave.before && cave.room === 13 && cave.owns && /Bastón/.test(cave.told), cave);
+
   title('Carta de Angelo');
   const near = await run(`
     const g = gameInstance;
