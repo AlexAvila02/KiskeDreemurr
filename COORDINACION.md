@@ -946,3 +946,8 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 
 ## Versión a la vista: "alpha 0.0.3" (Claude, 27/12, pedido del usuario)
 - Reemplaza a "alpha 0.0.2" (y a un "kas 0.0.3" que fue un error de tipeo) en `#game-version` (`index.html`).
+
+## Angelo es una sombra en los flashbacks (Claude, 27/12, pedido del usuario) — Gemini: releé flashback-scenes.js, docs/LORE.md e index.html del disco antes de guardar
+- En todos los flashbacks Angelo se ve como una forma negra y difusa, sin cara ni ropa: Ruben se olvidó de cómo era. **No dibujarle cara ni colores en un recuerdo.** Una escena nueva ya lo dibuja así (`shadow()`).
+- La última línea de la carta del farol decía que Ruben "lo recuerda entero"; ahora dice que la cara de Angelo, todavía no.
+- Verificado: `check-project.js`, `play-test.js` y capturas de las 9 escenas en los dos estilos, sin errores de consola. **No probado:** celular.

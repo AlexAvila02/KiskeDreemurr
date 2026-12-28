@@ -11,6 +11,8 @@ Hace un par de semanas Angelo partió sin dar señales. Dejó **notas con pistas
 ## Mecánica narrativa clave: las cartas de Angelo
 **Decisión del usuario (27/12):** las cartas son los puntos de guardado, están repartidas por el mapa y cada una da una pista de hacia dónde va Angelo. Cada carta empieza a leerse, la pantalla se oscurece y entra un flashback de los hermanos. En la primera, Ruben recuerda cómo jugaban con el viento y por eso puede usarlo.
 
+**Angelo en los flashbacks (decisión del usuario):** es una forma negra y difusa, sin cara ni ropa, porque Ruben se olvidó de cómo era.
+
 Camino de las cartas: portón (viento) → claro de las luciérnagas → Montaña Gris (brújula) → puente del castillo → salón del trono → torre del este → canteras → montaña que humea (farol: la noche en que Angelo se fue).
 
 Las cartas son el hilo del misterio y el reemplazo natural del "Códice Antiguo" del HUD:
