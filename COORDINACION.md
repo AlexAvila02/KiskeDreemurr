@@ -959,3 +959,8 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - La Cañada (26) sigue al este de la Laguna, como rincón sin salida con su emblema. La carta de Terrón y los carteles cuentan el camino nuevo.
 - De paso: con CONTINUAR volvían a aparecer los objetos ya juntados. Arreglado en `save-game.js`.
 - Verificado: `check-project.js` (0 errores), `play-test.js` (con controles nuevos: conexiones, subir del Puente a la Hondonada y bajar, partida guardada en la vieja 7) y navegador sin errores de consola: capturas de 7, 8, 11 y 27 y el mapa del reino. **No probado:** una persona jugando el camino entero (dificultad), multijugador, mando ni táctil.
+
+## Cartas y flashbacks con mando (Claude, 27/12, pedido del usuario) — Gemini: releé flashbacks.js, controls.js, play-test.js e index.html del disco antes de guardar
+- En un recuerdo, A/B/X/Y pasan la línea y **Start lo salta** (antes solo se podía con Esc). El cartel de arriba y el de la carta muestran los botones del mando si es lo último que se usó. Fila nueva en el menú de controles.
+- `play-test.js` lo prueba con un mando simulado (`navigator.getGamepads` + `pollGamepad`): leer con el stick, pasar líneas, saltar y pausar.
+- **No probado:** un mando físico, ni mandos no estándar.

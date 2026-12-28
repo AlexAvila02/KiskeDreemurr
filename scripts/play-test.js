@@ -278,6 +278,41 @@ async function playing({ openGame, freezeLoop, run, key, check, title }) {
     return { room: g.world.currentRoomIndex, alive: !g.player.dead, playing: !g.isPaused };
   `);
   check('Al morir vuelve a la última carta leída', back.room === 4 && back.alive && back.playing, back);
+
+  // Mando simulado: se aprieta y se suelta un botón pasando por pollGamepad, como en gameLoop
+  const pad = await run(`
+    const g = gameInstance, real = navigator.getGamepads, r = {};
+    const p = { id: 'Prueba', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    const frames = (n) => { for (let i = 0; i < n; i++) { g.pollGamepad(); step(1); } };
+    const press = (b) => { p.buttons[b] = { pressed: true, value: 1 }; frames(2); p.buttons[b] = { pressed: false, value: 0 }; frames(2); };
+    const menu = () => !g.pauseModal.classList.contains('hidden');
+    navigator.getGamepads = () => [p];
+    try {
+      g.activeNote = null; g.hideDialog();
+      // Una carta sin leer con más líneas que botones a probar
+      const long = (t) => t.letter && !Flashbacks.seen(t.letter) && FlashbackScenes[t.letter].lines.length > 4;
+      const rooms = g.world.rooms, i = rooms.findIndex((o) => ((o && o.tablets) || []).some(long));
+      const tab = rooms[i].tablets.find(long);
+      g.loadRoom(i, tab.x, tab.y - 10); frames(20);
+      p.axes[1] = -1; frames(2); p.axes[1] = 0; frames(2);
+      r.opened = Flashbacks.phase();
+      for (let k = 0; k < 400 && !(Flashbacks.phase() === 'scene' && Flashbacks.line() === 0); k++) frames(1);
+      r.lines = [0, 1, 2, 3].map((b) => { g.finishTyping(); const from = Flashbacks.line(); press(b); return Flashbacks.line() - from; });
+      press(8); press(11);
+      r.still = Flashbacks.phase();
+      press(9);
+      r.start = Flashbacks.phase(); r.menu = menu();
+      for (let k = 0; k < 300 && Flashbacks.isPlaying(); k++) frames(1);
+      r.seen = Flashbacks.seen(tab.letter); r.paused = g.isPaused;
+      press(9); r.pauses = menu(); press(9); r.resumes = !g.isPaused;
+    } finally { navigator.getGamepads = real; }
+    g.pollGamepad(); g.activeNote = null; g.hideDialog();
+    return r;
+  `);
+  check('Con mando se lee la carta, A/B/X/Y pasan la línea y Start salta el recuerdo sin abrir la pausa',
+    pad && pad.opened === 'read' && pad.lines.every((n) => n === 1) && pad.still === 'scene' && pad.start === 'out' && !pad.menu &&
+    pad.seen && !pad.paused && pad.pauses && pad.resumes, pad);
 }
 
 const allRooms = (pixel) => async ({ openGame, run, check, title }) => {
