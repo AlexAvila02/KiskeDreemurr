@@ -6,7 +6,7 @@
  *   CHROME_PATH=<ejecutable>               si no encuentra Chrome ni Edge
  *
  * Complementa a check-project.js (sintaxis y salas). Revisa: menú, caminar, saltar, atacar,
- * cambiar de sala, recorrer todas las salas y los flashbacks de las cartas dibujándolos en los
+ * cambiar de sala, conservar el impulso al cruzar cada salida, recorrer todas las salas y los flashbacks de las cartas dibujándolos en los
  * dos estilos, monedas, muerte, las pociones y la tienda, el jefe Terrón a golpes y con agua y viento, el planeo, leer una carta (flashback, viento y guardado), CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
  * Falla si aparece cualquier error de consola.
  *
@@ -259,6 +259,45 @@ async function playing({ openGame, freezeLoop, run, key, check, title }) {
     gear.on.weapon === 'baston' && gear.on.range === 1.5 && gear.on.slot === 'baston' &&
     gear.back.weapon === null && gear.back.range === 1 && gear.back.slot === 'espada' && !gear.paused, gear);
 
+}
+
+async function crossing({ openGame, run, check, title }) {
+  title('Impulso entre salas');
+  await openGame();
+  await run('document.getElementById("btn-start").click(); step(30);');
+  // Todas las salidas de costado (saltando, corriendo) y las de caída, sin tocar teclas
+  const momentum = await run(`
+    const g = gameInstance, p = g.player, bad = [];
+    let tried = 0;
+    const jumps = [[0, 0], [25, -9], [90, -4], [140, 3], [60, 8]];   // altura sobre el piso, velocidad vertical
+    g.world.rooms.forEach((r, i) => ((r && r.exits) || []).forEach((ex) => {
+      const dir = ex.hint && ex.hint.dir;
+      if (dir === 'up' || ex.abyssReturn) return;
+      const left = ex.x <= 8;
+      for (const [h, vy] of dir === 'down' ? [[0, 9]] : jumps) {
+        const vx = dir === 'down' ? 3 : left ? -4.8 : 4.8;
+        g.respawning = true; g.loadRoom(i, 200, 300); g.respawning = false; g.enemies = [];   // (sin la animación de subida)
+        p.hp = p.maxHp; p.facing = Math.sign(vx); p.vx = vx; p.vy = vy; p.isGrounded = !h;
+        p.x = ex.x + ex.w / 2 - 12; p.y = dir === 'down' ? ex.y + 20 : ex.y + ex.h - h - p.height;
+        g.checkRoomExits(); g.enemies = [];
+        tried++;
+        const fail = (why) => bad.push([i, ex.targetRoom, h, vy, why, Math.round(p.x), Math.round(p.y)]);
+        if (g.world.currentRoomIndex !== ex.targetRoom) { fail('no cruzo'); continue; }
+        if (p.vx !== vx || p.vy !== vy) fail('velocidad');
+        const box = (q) => p.x < q.x + q.w && p.x + p.width > q.x && p.y < q.y + q.h && p.y + p.height > q.y;
+        const plats = g.world.getPlatforms().slice();
+        if (plats.some(box)) fail('dentro de un muro');
+        if (dir !== 'down' && !plats.some((q) => p.x < q.x + q.w && p.x + p.width > q.x &&
+          (Math.abs(q.y - p.y - p.height - h) < 0.01 || (h && Math.abs(q.y + q.h - p.y) < 0.01)))) fail('altura');   // o la cabeza contra un techo
+        if (g.respawnPoint.x !== ex.targetX || g.respawnPoint.y !== ex.targetY) fail('reaparicion');
+        for (let k = 0; k < 70; k++) { g.update(g.STEP); g.enemies.length = 0; }   // sin dibujar: son muchas
+        if (g.world.currentRoomIndex !== ex.targetRoom || p.dead) fail('no se quedo');
+        else if (!p.isGrounded && !WaterControl.getState().swimming) fail('no aterrizo');
+      }
+    }));
+    g.loadRoom(1, 60, 410);
+    return { tried, still: p.vx === 0 && p.vy === 0, bad };`);
+  check('Al cruzar una salida sigue con la velocidad y la altura que traía', momentum.tried > 100 && momentum.still && !momentum.bad.length, momentum);
 }
 
 async function letters({ openGame, run, key, check, title }) {
@@ -696,7 +735,7 @@ async function resetting({ openGame, run, check, title }) {
     await Promise.all([...open].map((close) => close()));
     process.exit(1);
   }, LIMIT_MS);
-  await Promise.all([playing, letters, dialogs, drinking, windRoad, Object.assign(allRooms(true), { webgl: true }), allRooms(false), saves, resetting].map(part));
+  await Promise.all([playing, crossing, letters, dialogs, drinking, windRoad, Object.assign(allRooms(true), { webgl: true }), allRooms(false), saves, resetting].map(part));
   clearTimeout(timer);
   console.log(`\n------------------------------------------------------------\nResultado: ${failures ? failures + ' error(es)' : '¡Todo en orden!'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   process.exit(failures ? 1 : 0);

@@ -56,6 +56,13 @@ Orden de un cuadro (`main.update`): `onBeforeUpdate` → [si corre: `onFreezeInp
 - Velocidad: `Game.LETTERS_PER_FRAME` (45 letras por segundo, con respiro en comas y puntos). La escribe `game.stepDialog()` en cada cuadro, también en pausa.
 - Lo abierto se cierra a `Game.stillReading(dx, dy)` de distancia (120 px), más lejos que para abrirlo.
 
+## Cruzar una salida conserva el impulso
+
+- `game.crossExit` pasa a `loadRoom` un cuarto dato, `carry = { vx, vy, height }`: Ruben entra con la velocidad que traía y, por los costados, a la misma altura sobre el piso (`height`, o `null` para usar `targetY`).
+- `loadRoom(i, x, y)` sin `carry` lo deja quieto en ese punto: muerte, CONTINUAR, puertas, atajos, multijugador.
+- `respawnPoint` es siempre `targetX, targetY`, aunque haya entrado saltando.
+- Las salidas hacia arriba siguen con su animación de llegada, y el túnel de las grutas deja a Ruben quieto.
+
 ## Salas: cada partida tiene su propia copia
 
 `World.registerRoom(cfg)` hace una **copia profunda de los datos** de la sala (arreglos y

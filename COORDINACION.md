@@ -999,3 +999,9 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - El tajo dura como mucho lo que el tiempo entre tajos (`Player.SWING_FRAMES`): solo cambia con el energizante.
 - `play-test.js`: control nuevo de pociones y tienda, y las cartas y los diálogos en partes propias para que termine antes.
 - Verificado: `check-project.js` (0 errores), `play-test.js` y navegador: pausa con teclado, tienda y HUD en pixel art. **No probado:** mando físico, celulares, multijugador, ni si el energizante permite saltar algún hueco pensado para más adelante.
+
+## El impulso se conserva al cambiar de sala (Claude, 30/12, pedido del usuario) — Gemini: releé main.js, abyss.js, play-test.js, MAPA.md e index.html del disco antes de guardar
+- **Qué pasaba:** al cruzar una salida la velocidad volvía a 0 y, si Ruben iba saltando, aparecía en el piso.
+- **Ahora:** sigue con la velocidad que traía y, por los costados, a la misma altura: el salto continúa del otro lado. Si a esa altura hay algo sólido, aparece justo debajo. Las caídas (huecos y grutas) siguen a la velocidad que traían.
+- Igual que antes: la animación de llegada a las salas de arriba, el túnel de vuelta de las grutas y el punto de reaparición. Ver MAPA.md → "Cruzar una salida conserva el impulso".
+- Verificado: `check-project.js` (0 errores), `play-test.js` (parte nueva: todas las salidas de costado a cinco alturas y las de caída) y navegador con teclado, sin errores de consola. **No probado:** multijugador, mando físico ni celulares.
