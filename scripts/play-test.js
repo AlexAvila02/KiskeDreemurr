@@ -242,6 +242,23 @@ async function playing({ openGame, freezeLoop, run, key, check, title }) {
   check('La primera caída lleva a la Gruta del Eco y da la vara larga al tocar el piso',
     !cave.before && cave.room === 13 && cave.owns && /Bastón/.test(cave.told), cave);
 
+  const gear = await run(`
+    const g = gameInstance, j = g.journal, p = g.player, q = (s) => document.querySelector('#journal-modal ' + s);
+    const now = () => ({ weapon: p.gear.weapon, range: p.mods.attackRange, slot: q('.gear-slots .journal-slot').dataset.item });
+    j.tab = 'items'; j.open();
+    const r = { start: now(), stage: !!q('.gear-stage') };
+    q('.gear-bag [data-item="baston"]').click();
+    r.preview = [q('.gear-stat.up b').textContent, p.gear.weapon];
+    q('.journal-equip-btn').click(); r.on = now();
+    q('.gear-bag [data-item="espada"]').click(); q('.journal-equip-btn').click(); r.back = now();
+    j.close();
+    return { ...r, paused: g.isPaused };
+  `);
+  check('Diario: elegir la vara muestra lo que cambia sin equiparla, EQUIPAR la pone y la espada la reemplaza',
+    gear.stage && gear.start.slot === 'espada' && /150%/.test(gear.preview[0]) && !gear.preview[1] &&
+    gear.on.weapon === 'baston' && gear.on.range === 1.5 && gear.on.slot === 'baston' &&
+    gear.back.weapon === null && gear.back.range === 1 && gear.back.slot === 'espada' && !gear.paused, gear);
+
   title('Carta de Angelo');
   const near = await run(`
     const g = gameInstance;

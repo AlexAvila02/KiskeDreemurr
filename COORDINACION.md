@@ -976,3 +976,11 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - Rehechos para la cuadrícula nueva: ojos de Ruben, bichos y vecinos, monedas, cartel de "Hablar", aves, troncos, hojas del viento y la sombra de Angelo. La hoja de la espada ya no sale partida. Se quitó la letra chica de 3×5: la normal ahora entra. El estilo "Dibujo" no cambia.
 - Medido (dibujo + placa, por cuadro): sala 1, 8,2 → 6,8 ms; sala 12, 7,7 → 7,6; sala 14, 6,8 → 6,7. Cargar una sala tarda igual.
 - Verificado: `check-project.js` (0 errores), `play-test.js` y capturas en Chrome sin errores de consola: 12 salas, de día y de noche, mapa, Diario, dos flashbacks, espada y ataque, en 1920×969 y 1366×650. **No probado:** multijugador, mando, celulares ni navegadores sin WebGL a mano.
+
+## Pestaña OBJETOS como pantalla de equipo (Claude, 30/12, el usuario: "no me convence este seleccionador de armas, hacelo más de videojuego") — Gemini: releé journal.js, journal.css, pixel-art.css, play-test.js, AGENTS.md, MAPA.md e index.html del disco antes de guardar
+- Se quitó el splash art. Ahora: a la izquierda Ruben probando lo elegido (`js/gear-stage.js`, nuevo) y sus ranuras; en el medio la mochila por tipo, con "E" en lo equipado; a la derecha la ficha con lo que sube (verde) y baja (rojo) antes de equipar.
+- La **Espada de Ruben** figura como un arma más (`'espada'`): no se guarda, es no tener otra arma. No está en `EQUIP`.
+- Pasar el ratón ya no cambia lo elegido (de camino a EQUIPAR se elegía otra cosa): clic elige, doble clic equipa. Con mando y teclado siguen los dos pasos; al abrir se empieza en lo elegido y → al final de la fila va a EQUIPAR.
+- Objeto nuevo: su id también en `BAG` (`journal.js`), que define el bolsillo donde aparece.
+- Los valores del juego y las partidas guardadas no cambian.
+- Verificado: `check-project.js` (0 errores), `play-test.js` (con un control nuevo) y Chrome sin errores de consola: ratón, teclado, mando simulado, ranuras llenas y capturas en los dos estilos. **No probado:** mando físico, celulares ni multijugador.

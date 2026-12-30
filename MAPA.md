@@ -102,6 +102,7 @@ Si una flecha dice "→ usa X", X tiene que cargarse antes.
 | `levels-canteras.js` | Claude | Canteras del Este: salas 20-23 (`PendingRooms`); la salida 19 → 20 está en `levels-torre.js` | — |
 | `levels-viento.js` | Claude | Camino del Maestro del Viento: 6 → 28 Cornisa → 27 Barrizal → 7 Terrón → 8 Puente; del Puente se sube a la Hondonada (11) y de ahí 30 → 29. La 26 es un rincón de la Laguna (12), sin salida. Las salas 6, 8, 11, 12 y 28 están en `levels-expansion.js`. Decorados `reeds` y `stone-basin` | — |
 | `abyss.js` | Claude | Abismos: caer por un barranco lleva a una gruta con enemigos y un objeto (salas 13-15, `room.abyss`, `hideOnMap`); túnel de vuelta a la sala de origen (hook `onPlayerFall`). En la 13, `mothRow()`: fila de polillas quietas para cruzar rebotando con el tajo hacia abajo | `Abyss` |
+| `gear-stage.js` | Claude | Probador de la pestaña OBJETOS: Ruben con el dibujo del juego probando lo elegido (tajos al ritmo real, correr, bloquear, levantar) → usa `Player`, `TerrainArt`, `PixelArt` | `GearStage.create(drawIcon)` |
 | `journal.js` | Claude | Diario: objetos, notas leídas, estadísticas de Ruben (solo objetos equipados: arma, vestimenta, recuerdos) | `game.journal` |
 | `animation-registry.js` | Gemini | Capas, skins y FX de animación | `AnimationRegistry` |
 | `aim.js` | Claude | Apuntado compartido: ratón sobre el canvas y stick derecho (un solo lector) | `Aim` |
@@ -141,7 +142,7 @@ Si una flecha dice "→ usa X", X tiene que cargarse antes.
 
 - **Pose del brazo extendido**: `player.setArmPose(fuente, pose 0..1, ángulo)` (fuentes: `'wind'`, `'water'`). Cada habilidad escribe la suya cada cuadro y `player.armPose()` devuelve la más fuerte; el orden de los hooks no importa.
 - **Modificadores** `player.mods`: `attackDamage`, `attackCooldown`, `attackRange` (alcance del tajo), `throwDamage`, `throwSpeed`, `throwLift`, `hurtInvuln`, `blockChance`. Los ajusta el Diario (`journal.js → applyPassives`) según las estadísticas (daño, velocidad de ataque, defensa = `blockChance`); `player.js` los usa al atacar, lanzar y recibir daño (`takeDamage` puede bloquear el golpe). La velocidad de movimiento se aplica directo a `player.speed`. Nadie envuelve los métodos del jugador.
-- **Equipo visible** `player.gear = { weapon, outfit }` (ids de `WEAPON_LOOKS` / `OUTFIT_LOOKS` en `player.js`): lo escribe el Diario (`applyPassives`) según lo equipado y el multijugador lo copia a los fantasmas. Para un arma o prenda nueva: su look en `player.js` y el objeto en `journal.js` (`ITEMS`, `ICONS`, `EQUIP` con `slot: 'weapon'|'outfit'` y `look`). Las estadísticas solo suben con objetos (los maestros ya no entrenan).
+- **Equipo visible** `player.gear = { weapon, outfit }` (ids de `WEAPON_LOOKS` / `OUTFIT_LOOKS` en `player.js`): lo escribe el Diario (`applyPassives`) según lo equipado y el multijugador lo copia a los fantasmas. Para un arma o prenda nueva: su look en `player.js` y el objeto en `journal.js` (`ITEMS`, `BAG`, `ICONS`, `EQUIP` con `slot: 'weapon'|'outfit'` y `look`). Las estadísticas solo suben con objetos (los maestros ya no entrenan).
 
 ## Pixel art: qué tener en cuenta al dibujar algo nuevo
 
