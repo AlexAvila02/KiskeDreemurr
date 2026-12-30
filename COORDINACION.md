@@ -969,3 +969,10 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - El Bastón del Ermitaño (sala 13) estaba en una plataforma a mitad de la gruta; ahora está justo donde cae Ruben y se junta al tocar el piso. Se sigue equipando desde el Diario. La plataforma queda, sin objeto.
 - Como el bastón ya no se puede dejar atrás, la segunda caída siempre lleva a la Madriguera (14).
 - Verificado: `check-project.js` (0 errores), `play-test.js` (con un control nuevo: caer por el foso de la sala 22) y capturas en el navegador sin errores de consola. **No probado:** multijugador.
+
+## Pixel art nítido y con más detalle (Claude, 30/12, el usuario: "el pixel art se ve borroso, no se entiende") — Gemini: releé pixel-art.js, code-art-engine.js, player.js, npcs.js, coins.js, wind-pull.js, flashback-scenes.js, journal.js, element-card.js, world-map.js, MAPA.md e index.html del disco antes de guardar
+- **Borroso:** al agrandar a la ventana se mezclaban los bordes de las celdas vecinas cuando la medida no era múltiplo justo (casi siempre). Ahora cada píxel de la pantalla toma una sola celda. A cambio, según la ventana, algunas celdas miden un píxel de pantalla más que otras.
+- **No se entendía:** la cuadrícula pasa de 320×180 a **480×270** (`PixelArt.CELL` = 2). Se distinguen caras, manos, engranajes, flores y tejas. **No escribir 3 a mano para una celda:** usar `PixelArt.CELL` y `snap()`.
+- Rehechos para la cuadrícula nueva: ojos de Ruben, bichos y vecinos, monedas, cartel de "Hablar", aves, troncos, hojas del viento y la sombra de Angelo. La hoja de la espada ya no sale partida. Se quitó la letra chica de 3×5: la normal ahora entra. El estilo "Dibujo" no cambia.
+- Medido (dibujo + placa, por cuadro): sala 1, 8,2 → 6,8 ms; sala 12, 7,7 → 7,6; sala 14, 6,8 → 6,7. Cargar una sala tarda igual.
+- Verificado: `check-project.js` (0 errores), `play-test.js` y capturas en Chrome sin errores de consola: 12 salas, de día y de noche, mapa, Diario, dos flashbacks, espada y ataque, en 1920×969 y 1366×650. **No probado:** multijugador, mando, celulares ni navegadores sin WebGL a mano.

@@ -133,7 +133,7 @@ Si una flecha dice "→ usa X", X tiene que cargarse antes.
 | `volume.js` | Claude | Barras MÚSICA y EFECTOS (0 a 100 %) en cada `[data-volumes]` de `index.html`: pausa → OPCIONES y ventana de controles. El valor lo guarda y aplica `audio.js` (`ruben_volumen_v1`) → usa `soundManager`, `UIIcons`; `menu-nav.js` le avisa izquierda / derecha con el evento `menu-step` (vale para cualquier botón con `role="slider"`) | — |
 | `pause-menu.js` | Claude | Menú de pausa: vista principal (5 botones) y OPCIONES (`#pause-options`), dentro de la misma ventana `#pause-modal`. Un botón nuevo va en OPCIONES, antes de `#my-music-row` | `PauseMenu.inOptions() / back()` |
 | `fullscreen.js` | Claude | Agranda `#game-container` (siempre 960×540 por dentro) hasta ocupar la ventana y maneja la pantalla completa (botón en inicio y en pausa → OPCIONES). API `GameScreen.scale / isFull() / toggle()`. Ventanas nuevas: ponerlas dentro de `#game-container`, medir en px de 960×540 (no `vw`/`vh`) y leer el ratón con `getBoundingClientRect()`. |
-| `pixel-art.js` + `css/pixel-art.css` | Claude | Estilo pixel art (por defecto; se cambia en OPCIONES → ESTILO, guardado `ruben_estilo_v1`). Convierte cada cuadro a 320×180 (celdas de 3 px) con un solo tratamiento de color (`grade`) y paleta fija de 64, en un canvas encima de `#gameCanvas` (WebGL; 2D de respaldo). Reemplaza `fillText/strokeText/measureText` **solo en `game.ctx`** por una letra de píxeles. Lienzos sueltos: `PixelArt.pixelate(canvas)`. Figuras: `PixelArt.sprite(...)` (contorno, luz y sombra), `.eyes(...)`, `.stamp(...)`. Redondear a la cuadrícula: `PixelArt.snap(v)` | `PixelArt` · hook `onAfterRender` |
+| `pixel-art.js` + `css/pixel-art.css` | Claude | Estilo pixel art (por defecto; se cambia en OPCIONES → ESTILO, guardado `ruben_estilo_v1`). Convierte cada cuadro a 480×270 (celdas de 2 px) con un solo tratamiento de color (`grade`) y paleta fija de 64, en un canvas encima de `#gameCanvas` (WebGL; 2D de respaldo). Reemplaza `fillText/strokeText/measureText` **solo en `game.ctx`** por una letra de píxeles. Lienzos sueltos: `PixelArt.pixelate(canvas)`. Figuras: `PixelArt.sprite(...)` (contorno, luz y sombra), `.eyes(...)`, `.stamp(...)`. Redondear a la cuadrícula: `PixelArt.snap(v)` | `PixelArt` · hook `onAfterRender` |
 | `touch-controls.js` + `css/touch-controls.css` | Claude | Controles táctiles: stick y botones en pantalla (celular, tableta o el primer toque en una pantalla táctil; se esconden al usar teclado, ratón o mando). Lo que se mantiene apretado va a `game.keys['Touch:<acción>']` (lo lee `ControlsManager.isActive`), los toques a `game.doAction` y el arrastre desde un poder a `Aim.touch(ángulo)`. **Poder nuevo:** una entrada en `BUTTONS` y `touch` en su tarjeta (`element-card.js`). La capa cuelga de `<body>` y mide en píxeles del teléfono. Un texto que nombra teclas fijas necesita su regla en `RULES`; mejor usar `getPrimaryDisplayKey`, que ya devuelve el nombre del botón | `TouchControls.active() / label(acción) / text(texto)` · clase `html.touch-ui` · hook `onBeforeUpdate` |
 | `main.js` | ambos | Bucle, cámara, entradas, GameHooks | `Game`, `gameInstance` |
 
@@ -145,7 +145,7 @@ Si una flecha dice "→ usa X", X tiene que cargarse antes.
 
 ## Pixel art: qué tener en cuenta al dibujar algo nuevo
 
-- Se dibuja igual que siempre (vectores en 960×540): la conversión es automática. Un detalle de menos de 3 px se pierde.
+- Se dibuja igual que siempre (vectores en 960×540): la conversión es automática. Un detalle de menos de 2 px se pierde. El tamaño de la celda es `PixelArt.CELL`: **no escribir 2 ni 3 a mano**, usar `CELL` y `snap()`.
 - **Efectos encima del paisaje (viento, magia): nada de manchas translúcidas grandes ni degradados.** Al pasar a la paleta, el fondo de atrás cambia de color en parches. Usar celdas de color liso, como `pixelBand()` en `wind-pull.js`, y apagarlas achicándolas, no con transparencia.
 - Texto dentro del canvas: usar `ctx.fillText` normal. Si aparece un carácter que la letra no tiene, agregarlo en `G` (`pixel-art.js`).
 - Entidades nuevas en `main.js`: dibujarlas con `renderSnapped`. La cámara de dibujo ya viene alineada a la cuadrícula.
@@ -155,7 +155,7 @@ Si una flecha dice "→ usa X", X tiene que cargarse antes.
 - **Luz de la hora con pixel art:** `renderTimeOfDayTint` se aplica dos veces, 0,32 sobre el terreno y 0,16 al final, para que los personajes se tiñan menos. En las grutas la oscuridad va detrás del terreno.
 - Ojos: `if (!(window.PixelArt && PixelArt.eyes(ctx, x, y, 'side'|'pair'|'dot'|'shut'|'wide', mira))) { ...ojo en vector... }`. Los ojos dibujados a mano se embarran a esta escala.
 - Ventanas nuevas: usar los marcos `--px-panel`, `--px-papel`, `--px-boton`, `--px-boton-si`, `--px-casilla` de `css/pixel-art.css` (no cambian el tamaño de nada). No inventar otros bordes.
-- Lienzos fuera del juego (ventanas): llamar a `PixelArt.pixelate(canvas, 3)` después de dibujar. Interfaz HTML: reglas bajo `html.pixel-art` en `css/pixel-art.css`.
+- Lienzos fuera del juego (ventanas): llamar a `PixelArt.pixelate(canvas, PixelArt.CELL)` después de dibujar. Interfaz HTML: reglas bajo `html.pixel-art` en `css/pixel-art.css`.
 
 ## Multijugador (multiplayer.js)
 
