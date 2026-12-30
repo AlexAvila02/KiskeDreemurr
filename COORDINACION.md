@@ -984,3 +984,10 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - Objeto nuevo: su id también en `BAG` (`journal.js`), que define el bolsillo donde aparece.
 - Los valores del juego y las partidas guardadas no cambian.
 - Verificado: `check-project.js` (0 errores), `play-test.js` (con un control nuevo) y Chrome sin errores de consola: ratón, teclado, mando simulado, ranuras llenas y capturas en los dos estilos. **No probado:** mando físico, celulares ni multijugador.
+
+## Los diálogos ya no pasan solos y van a ritmo parejo (Claude, 30/12, pedido del usuario) — Gemini: releé main.js, controls.js, flashbacks.js, flashback-scenes.js, memories.js, notes.js, npcs.js, water-quest.js, style.css, play-test.js, MAPA.md e index.html del disco antes de guardar
+- **Qué pasaba:** en los recuerdos cada línea se iba por tiempo, y daba para leer entre 5 y 26 letras por segundo según la línea. El texto se escribía a 83 letras por segundo. Un toque justo al terminar de escribirse se salteaba la línea. Con un vecino, alejarse a mitad de la charla se comía una línea. Y un paso alcanzaba para cerrar un cartel.
+- **Ahora:** ninguna línea pasa sola (flashbacks, recuerdos de poderes, macetas y cartas después del recuerdo): esperan con el botón y ▼ en la esquina del cuadro. Todo se escribe a 45 letras por segundo, con respiro en comas y puntos. Los vecinos retoman la línea que quedó sin pasar, y al terminar la charla el toque cierra el cuadro.
+- Única excepción: si ya se regaron las tres macetas y no se pasó la primera frase, sigue a los 10 s para no trabar la escena.
+- Para textos nuevos: MAPA.md → "Textos". Las líneas de `flashback-scenes.js` ya no llevan cuadros mínimos.
+- Verificado: `check-project.js` (0 errores), `play-test.js` (con un control nuevo) y navegador sin errores de consola: vecino, flashback, carta, Maestro del Agua completo, macetas, tienda y capturas en los dos estilos y con botones táctiles. **No probado:** mando físico, un celular de verdad ni multijugador.

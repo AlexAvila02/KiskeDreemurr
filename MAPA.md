@@ -49,6 +49,13 @@ Orden de un cuadro (`main.update`): `onBeforeUpdate` → [si corre: `onFreezeInp
 `player.update` → `onAfterPlayerUpdate` → notas (`onKeepDialog`) → salidas (`onBlockExits`)
 → enemigos, piedras, partículas, cámara] → `onAfterUpdate` → `onUpdate`.
 
+## Textos: ningún diálogo pasa solo
+
+- `game.showDialog(quién, texto, true, hayMás)`: con `hayMás` aparece el botón con ▼ al terminar de escribirse. **Nunca pasar una línea por tiempo:** la pasa el jugador.
+- Al recibir el toque: `if (game.passDialog()) siguiente();`. Si se está escribiendo lo completa y devuelve `false`; recién completado espera un instante, para que un toque que llega justo no se saltee la línea.
+- Velocidad: `Game.LETTERS_PER_FRAME` (45 letras por segundo, con respiro en comas y puntos). La escribe `game.stepDialog()` en cada cuadro, también en pausa.
+- Lo abierto se cierra a `Game.stillReading(dx, dy)` de distancia (120 px), más lejos que para abrirlo.
+
 ## Salas: cada partida tiene su propia copia
 
 `World.registerRoom(cfg)` hace una **copia profunda de los datos** de la sala (arreglos y
@@ -125,7 +132,7 @@ Si una flecha dice "→ usa X", X tiene que cargarse antes.
 | `earth-power.js` | Claude | Dominio de la Tierra: acción `earth` (Q / V, RT; antes de aprenderla RT ataca) levanta pilares de roca (`type: 'earth'` en `room.platforms`, pool de 3, 12 s) que alzan a Ruben, lanzan enemigos y abren la mina de la sala 23 (`prop.earthSeal` → salida a la 24). Maestra vía `window.ElementTeachers.earth`. Guardado `ruben_tierra_v1` → usa `Aim.mousePoint`, `Stamina.spend`, `SoundKit` | `EarthPower` |
 | `master-shop.js` + `css/master-shop.css` | Claude | Casa del Maestro Arroyo: puerta de la sala 12 (se abre con `room.potQuest.phase === 'finished'`), interior (sala 25, `hideOnMap`, pintado en la capa world 47 y 51) y tienda: pociones a 45 monedas (`PRICE`). Un NPC con `shop: true` la abre después de sus líneas (`npcs.js`) | `MasterShop.open(g) / close() / isOpen()` |
 | `wind-glide.js` | Claude | Planeo (saltar otra vez en el aire y mantener) y Tobías como Maestro del Viento (`ElementTeachers.air`, sala 11). Guardado: Progress `viento` → `glide` · `stamina.js` lee `isGliding()` | `WindGlide.isLearned() / learn(g) / isGliding() / drawSail(...)` |
-| `memories.js` | Claude | Recuerdos de Ruben: al aprender el agua muestra un recuerdo con Angelo (viñeta sepia y líneas que avanzan solas, sin bloquear). Elemento nuevo = una entrada en `MEMORIES` | `Memories` |
+| `memories.js` | Claude | Recuerdos de Ruben: al aprender el agua muestra un recuerdo con Angelo (viñeta sepia y líneas que se pasan con Interactuar, sin bloquear). Elemento nuevo = una entrada en `MEMORIES` | `Memories` |
 | `power-demos.js` | Claude | Escenas animadas de los poderes (Ruben con su ropa, un bicho y el poder con los dibujos del juego) para la tarjeta. Poder nuevo = una entrada en `DEMOS` → usa `Player`, enemigos, `TerrainArt`, `WindPull.drawBand / applyNetFx`, `WaterControl.drawStream`, `WaterCore.drawOrb`, `EarthPower.drawPillar` | `PowerDemos.create(id)` |
 | `element-card.js` | Claude | Tarjeta al aprender un poder: nombre, escena, una frase y las teclas (teclado o mando, según lo último que se usó) que se iluminan con la escena. Poder nuevo = una entrada en `CARDS` con el mismo id que su escena. Si `announces()` es true, no mostrar además una notificación | `ElementCard.isOpen() / busy() / show(id) / takeOver(g) / announces()` |
 | `multiplayer.js` | Claude | Cooperativo hasta 4 (PeerJS/WebRTC, CDN): anfitrión = servidor de enemigos, mundo y sala; los demás se dibujan como Ruben con su color · `Multiplayer.others()` = los demás de esta sala | `Multiplayer` |

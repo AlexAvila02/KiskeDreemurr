@@ -298,14 +298,55 @@ async function playing({ openGame, freezeLoop, run, key, check, title }) {
     const g = gameInstance;
     g.loadRoom(4, 260, 310); step(20); Notes.read(g);
     let frames = 0;
-    while (Flashbacks.isPlaying() && frames < 6000) { g.finishTyping(); step(10); frames += 10; }
+    while (Flashbacks.isPlaying() && frames < 6000) { Flashbacks.advance(); step(10); frames += 10; }
     const first = { frames, at: g.savePoint.room, seen: Flashbacks.seen('luciernagas') };
     g.activeNote = null; g.hideDialog(); step(5); Notes.read(g);
     return { first, repeats: Flashbacks.isPlaying(), open: !!g.activeNote };
   `);
-  check('Un recuerdo termina solo y no se repite al volver a leer', again.first.seen && again.first.at === 4 && again.first.frames < 6000 && !again.repeats && again.open, again);
+  check('Un recuerdo se pasa a toques y no se repite al volver a leer', again.first.seen && again.first.at === 4 && again.first.frames < 6000 && !again.repeats && again.open, again);
+  // Los textos los pasa siempre el jugador
+  const pace = await run(`
+    const g = gameInstance, r = {}, shown = () => g.dialogText.textContent, open = () => !g.dialogBox.classList.contains('hidden');
+    const typed = () => { let n = 0; while (g.dialogTyping && n < 2000) { step(1); n++; } return n; };
+    // Flashback: la línea espera, y un toque justo al terminar de escribirse no se la saltea
+    const i = g.world.rooms.findIndex((o) => ((o && o.tablets) || []).some((t) => t.letter && !Flashbacks.seen(t.letter)));
+    const tab = g.world.rooms[i].tablets.find((t) => t.letter && !Flashbacks.seen(t.letter));
+    g.loadRoom(i, tab.x, tab.y - 10); step(5); Flashbacks.play(g, tab);
+    while (Flashbacks.phase() !== 'scene' || Flashbacks.line() < 0) step(1);
+    r.speed = g.dialogFullText.length / (typed() / 60);
+    Flashbacks.advance(); r.early = Flashbacks.line();
+    step(3000); r.waits = Flashbacks.line();
+    Flashbacks.advance(); r.passes = Flashbacks.line();
+    Flashbacks.skip(); step(3000); r.letter = Flashbacks.phase();
+    Flashbacks.advance(); step(3); r.closed = !Flashbacks.isPlaying() && !open() && !g.isPaused;
+    // Vecino: alejarse a mitad de la charla no se come una línea; al final, el toque cierra
+    const j = g.world.rooms.findIndex((o) => ((o && o.npcs) || []).some((n) => n.lines.length > 2 && !n.teaches && !n.shop));
+    if (j >= 0) {
+      const n = g.world.rooms[j].npcs.find((o) => o.lines.length > 2 && !o.teaches && !o.shop), use = () => { g.doAction('interact'); step(1); };
+      const at = (dx) => { g.player.x = n.x + dx - g.player.width / 2; g.player.y = n.y - g.player.height; g.player.vx = g.player.vy = 0; step(1); };
+      g.loadRoom(j, n.x, n.y - 60); g.enemies = []; at(20); use(); typed(); step(20); use(); typed();
+      r.second = shown() === n.lines[1];
+      at(80); r.near = open();
+      at(200); r.away = open();
+      at(20); use(); typed(); r.resumes = shown() === n.lines[1];
+      let k = 0; while (open() && k++ < 20) { typed(); step(20); at(20); use(); }
+      r.ends = !open() && k <= n.lines.length + 2;
+    }
+    // Recuerdo de un poder: espera a Interactuar
+    WaterControl.learn(g); g.loadRoom(0, 200, 410); ElementCard.close();
+    for (let k = 0; k < 200 && !Memories.isPlaying(); k++) { if (ElementCard.isOpen()) ElementCard.close(); step(1); }
+    typed(); const first = shown();
+    step(1500); r.memory = Memories.isPlaying() && shown() === first;
+    g.doAction('interact'); typed(); r.memoryNext = shown() !== first;
+    step(20); g.doAction('interact'); r.memoryEnds = !Memories.isPlaying() && !open();
+    return r;
+  `);
+  check('Los textos se escriben a ritmo parejo y ninguno pasa ni se saltea solo',
+    pace && pace.speed > 28 && pace.speed < 46 && pace.early === 0 && pace.waits === 0 && pace.passes === 1 && pace.letter === 'letter' && pace.closed &&
+    pace.second && pace.near && !pace.away && pace.resumes && pace.ends && pace.memory && pace.memoryNext && pace.memoryEnds, pace);
   const back = await run(`
     const g = gameInstance;
+    g.loadRoom(4, 260, 310); step(20); Notes.read(g); step(5);
     g.loadRoom(5, 80, 410); step(20);
     g.player.invulnerableTimer = 0; g.killPlayer('hit'); step(150);
     return { room: g.world.currentRoomIndex, alive: !g.player.dead, playing: !g.isPaused };
@@ -331,12 +372,13 @@ async function playing({ openGame, freezeLoop, run, key, check, title }) {
       p.axes[1] = -1; frames(2); p.axes[1] = 0; frames(2);
       r.opened = Flashbacks.phase();
       for (let k = 0; k < 400 && !(Flashbacks.phase() === 'scene' && Flashbacks.line() === 0); k++) frames(1);
-      r.lines = [0, 1, 2, 3].map((b) => { g.finishTyping(); const from = Flashbacks.line(); press(b); return Flashbacks.line() - from; });
+      r.lines = [0, 1, 2, 3].map((b) => { g.finishTyping(); frames(10); const from = Flashbacks.line(); press(b); return Flashbacks.line() - from; });
       press(8); press(11);
       r.still = Flashbacks.phase();
       press(9);
       r.start = Flashbacks.phase(); r.menu = menu();
-      for (let k = 0; k < 300 && Flashbacks.isPlaying(); k++) frames(1);
+      for (let k = 0; k < 300 && Flashbacks.phase() !== 'letter'; k++) frames(1);
+      press(0);
       r.seen = Flashbacks.seen(tab.letter); r.paused = g.isPaused;
       press(9); r.pauses = menu(); press(9); r.resumes = !g.isPaused;
     } finally { navigator.getGamepads = real; }
@@ -380,7 +422,7 @@ const allRooms = (pixel) => async ({ openGame, run, check, title }) => {
       g.loadRoom(i, tab.x, 410); step(1);
       if (!Flashbacks.play(g, tab)) { bad.push(tab.letter); return; }
       const lines = new Set();
-      for (let k = 0; k < 400 && Flashbacks.isPlaying(); k++) { g.finishTyping(); step(20); lines.add(Flashbacks.line()); }
+      for (let k = 0; k < 400 && Flashbacks.isPlaying(); k++) { Flashbacks.advance(); step(20); lines.add(Flashbacks.line()); }
       if (Flashbacks.isPlaying() || !Flashbacks.seen(tab.letter) || !lines.has(FlashbackScenes[tab.letter].lines.length - 1)) bad.push(tab.letter);
       g.activeNote = null; g.hideDialog();
     }));
