@@ -606,7 +606,8 @@ async function drinking({ openGame, run, check, title }) {
     const drink = () => { g.doAction('potion'); step(1); };
     p.hp = 1; drink(); step(420); r.cura = [p.hp, Potions.get('cura')];
     Potions.restore(Potions.save()); p.hp = 1;
-    g.togglePause(true); q('#pause-potions [data-potion="fuerte"]').click(); g.togglePause(false);
+    g.journal.open(); q('.gear-bag [data-item="fuerte"]').click(); q('.journal-equip-btn').click();
+    r.slot = q('.gear-slots [data-kind="potion"]').dataset.item; g.journal.close();
     drink(); step(600); r.fuerte = [p.hp, Potions.get('fuerte'), Potions.activeEffects()];
     r.hud = q('#potion-count').textContent;
     const swings = () => { let n = 0; for (let i = 0, was = -1; i < 120; i++) { g.doAction('attack'); if (p.swingId !== was) { was = p.swingId; n++; } step(1); } return n; };
@@ -618,8 +619,8 @@ async function drinking({ openGame, run, check, title }) {
     r.saved = JSON.stringify(Potions.save());
     return r;
   `);
-  check('Cada poción hace lo suyo, se elige en la pausa y se bebe sin avisos',
-    potions.cura.join() === '2,4' && potions.fuerte.join() === '13,1,0' && potions.hud === '1' && potions.faster[0] > 1.4 &&
+  check('Cada poción hace lo suyo, se elige en el Diario y se bebe sin avisos',
+    potions.slot === 'fuerte' && potions.cura.join() === '2,4' && potions.fuerte.join() === '13,1,0' && potions.hud === '1' && potions.faster[0] > 1.4 &&
     potions.faster[1] === 1.25 && potions.over && potions.empty === 0 && potions.told === '' &&
     potions.saved === '{"pick":"energia","cura":4,"fuerte":1,"energia":0}', potions);
   const shop = await run(`

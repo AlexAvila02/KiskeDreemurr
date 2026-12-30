@@ -1005,3 +1005,10 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - **Ahora:** sigue con la velocidad que traía y, por los costados, a la misma altura: el salto continúa del otro lado. Si a esa altura hay algo sólido, aparece justo debajo. Las caídas (huecos y grutas) siguen a la velocidad que traían.
 - Igual que antes: la animación de llegada a las salas de arriba, el túnel de vuelta de las grutas y el punto de reaparición. Ver MAPA.md → "Cruzar una salida conserva el impulso".
 - Verificado: `check-project.js` (0 errores), `play-test.js` (parte nueva: todas las salidas de costado a cinco alturas y las de caída) y navegador con teclado, sin errores de consola. **No probado:** multijugador, mando físico ni celulares.
+
+## Las pociones se eligen en el Diario → OBJETOS, no en la pausa (Claude, 30/12, pedido del usuario) — Gemini: releé journal.js, journal.css, potions.js, potions.css, ui-icons.js, play-test.js, MAPA.md e index.html del disco antes de guardar
+- Se quitó la fila POCIÓN RÁPIDA del menú de pausa, que vuelve a su tamaño de antes.
+- **OBJETOS** tiene un bolsillo POCIONES, con la cantidad de cada una, y una cuarta ranura, POCIÓN: la equipada es la que bebe la tecla (R / H, LB). Se equipa igual que un arma. La ficha dice qué hace, cuánto dura y con qué tecla se bebe.
+- Se ven las pociones que se tienen y la equipada, aunque quede en 0. La cantidad y la elección las sigue guardando `Potions`, no el diario.
+- El Diario es 24 px más alto y las casillas de la mochila miden 46 px para que entre el bolsillo nuevo.
+- Verificado: `check-project.js` (0 errores), `play-test.js` y navegador: teclado, doble clic, mando simulado y capturas en los dos estilos. **No probado:** mando físico, celulares ni multijugador.
