@@ -7,7 +7,7 @@
  *
  * Complementa a check-project.js (sintaxis y salas). Revisa: menú, caminar, saltar, atacar,
  * cambiar de sala, recorrer todas las salas y los flashbacks de las cartas dibujándolos en los
- * dos estilos, monedas, muerte, el jefe Terrón a golpes y con agua y viento, el planeo, leer una carta (flashback, viento y guardado), CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
+ * dos estilos, monedas, muerte, las pociones y la tienda, el jefe Terrón a golpes y con agua y viento, el planeo, leer una carta (flashback, viento y guardado), CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
  * Falla si aparece cualquier error de consola.
  *
  * No prueba: multijugador, mando, pantallas táctiles, sonido ni cómo se ve.
@@ -259,7 +259,12 @@ async function playing({ openGame, freezeLoop, run, key, check, title }) {
     gear.on.weapon === 'baston' && gear.on.range === 1.5 && gear.on.slot === 'baston' &&
     gear.back.weapon === null && gear.back.range === 1 && gear.back.slot === 'espada' && !gear.paused, gear);
 
+}
+
+async function letters({ openGame, run, key, check, title }) {
   title('Carta de Angelo');
+  await openGame();
+  await run('document.getElementById("btn-start").click(); step(60);');
   const near = await run(`
     const g = gameInstance;
     g.loadRoom(1, 350, 410); step(20);
@@ -294,6 +299,18 @@ async function playing({ openGame, freezeLoop, run, key, check, title }) {
   check('De la carta se pasa a la tarjeta del viento sin poder moverse en el medio',
     card.open && card.paused && card.frames <= 3 && card.moved === 0 && card.wind && card.noted && !card.text &&
     !card.after.paused && !card.after.phase && card.after.told === 'Partida guardada', card);
+}
+
+async function dialogs({ openGame, run, key, check, title }) {
+  title('Recuerdos y diálogos');
+  await openGame();
+  // La primera carta (la del viento) ya leída y su tarjeta cerrada: la prueba "Carta de Angelo"
+  await run(`document.getElementById("btn-start").click(); step(60);
+    const g = gameInstance;
+    g.loadRoom(1, 350, 410); step(20); Notes.read(g); step(40);
+    Flashbacks.skip(); step(160); Flashbacks.advance();
+    for (let i = 0; i < 60 && !ElementCard.isOpen(); i++) step(1);
+    ElementCard.close(); step(2);`);
   const again = await run(`
     const g = gameInstance;
     g.loadRoom(4, 260, 310); step(20); Notes.read(g);
@@ -307,12 +324,12 @@ async function playing({ openGame, freezeLoop, run, key, check, title }) {
   // Los textos los pasa siempre el jugador
   const pace = await run(`
     const g = gameInstance, r = {}, shown = () => g.dialogText.textContent, open = () => !g.dialogBox.classList.contains('hidden');
-    const typed = () => { let n = 0; while (g.dialogTyping && n < 2000) { step(1); n++; } return n; };
+    const typed = () => { let n = 0; while (g.dialogTyping && n < 2000) { g.update(g.STEP); n++; } return n; };   // sin dibujar: más rápido
     // Flashback: la línea espera, y un toque justo al terminar de escribirse no se la saltea
     const i = g.world.rooms.findIndex((o) => ((o && o.tablets) || []).some((t) => t.letter && !Flashbacks.seen(t.letter)));
     const tab = g.world.rooms[i].tablets.find((t) => t.letter && !Flashbacks.seen(t.letter));
     g.loadRoom(i, tab.x, tab.y - 10); step(5); Flashbacks.play(g, tab);
-    while (Flashbacks.phase() !== 'scene' || Flashbacks.line() < 0) step(1);
+    while (Flashbacks.phase() !== 'scene' || Flashbacks.line() < 0) g.update(g.STEP);
     r.speed = g.dialogFullText.length / (typed() / 60);
     Flashbacks.advance(); r.early = Flashbacks.line();
     step(3000); r.waits = Flashbacks.line();
@@ -539,6 +556,44 @@ async function windRoad({ openGame, run, check, title }) {
   check('El planeo hay que aprenderlo y frena la caída', glide.before < 90 && glide.free < 90 && glide.glide > glide.free * 2 && glide.saved.includes('"glide":true'), glide);
 }
 
+async function drinking({ openGame, run, check, title }) {
+  title('Pociones');
+  await openGame();
+  await run('document.getElementById("btn-start").click(); step(60);');
+  const potions = await run(`
+    const g = gameInstance, p = g.player, q = (s) => document.querySelector(s), r = {};
+    g.loadRoom(0, 80, 410); g.enemies = []; step(30);
+    g.notification.textContent = ''; Potions.restore(); Potions.add(2, 'fuerte'); Potions.add(1, 'energia');
+    const drink = () => { g.doAction('potion'); step(1); };
+    p.hp = 1; drink(); step(420); r.cura = [p.hp, Potions.get('cura')];
+    Potions.restore(Potions.save()); p.hp = 1;
+    g.togglePause(true); q('#pause-potions [data-potion="fuerte"]').click(); g.togglePause(false);
+    drink(); step(600); r.fuerte = [p.hp, Potions.get('fuerte'), Potions.activeEffects()];
+    r.hud = q('#potion-count').textContent;
+    const swings = () => { let n = 0; for (let i = 0, was = -1; i < 120; i++) { g.doAction('attack'); if (p.swingId !== was) { was = p.swingId; n++; } step(1); } return n; };
+    const calm = [swings(), p.speed];
+    Potions.select('energia'); drink(); r.faster = [swings() / calm[0], p.speed / calm[1]];
+    step(1200); r.over = p.speed === calm[1] && p.mods.attackCooldown === 18;
+    drink(); r.empty = Potions.get('energia');
+    r.told = g.notification.textContent;
+    r.saved = JSON.stringify(Potions.save());
+    return r;
+  `);
+  check('Cada poción hace lo suyo, se elige en la pausa y se bebe sin avisos',
+    potions.cura.join() === '2,4' && potions.fuerte.join() === '13,1,0' && potions.hud === '1' && potions.faster[0] > 1.4 &&
+    potions.faster[1] === 1.25 && potions.over && potions.empty === 0 && potions.told === '' &&
+    potions.saved === '{"pick":"energia","cura":4,"fuerte":1,"energia":0}', potions);
+  const shop = await run(`
+    const g = gameInstance, q = (s) => document.querySelector('#shop-modal ' + s), had = Coins.total;
+    Coins.add(200 - had); MasterShop.open(g);
+    q('[data-potion="fuerte"]').click(); q('[data-potion="energia"]').click(); q('[data-potion="fuerte"]').click();
+    const r = { coins: Coins.total, fuerte: Potions.get('fuerte'), energia: Potions.get('energia'), msg: q('#shop-msg').textContent };
+    MasterShop.close(); Coins.spend(Coins.total); Coins.add(had); Potions.restore();
+    return r;
+  `);
+  check('La tienda cobra cada poción a su precio y no fía', shop.coins === 60 && shop.fuerte === 2 && shop.energia === 1 && /faltan 20/.test(shop.msg), shop);
+}
+
 async function saves({ openGame, run, check, title }) {
   title('Guardar y CONTINUAR');
   await openGame();
@@ -641,7 +696,7 @@ async function resetting({ openGame, run, check, title }) {
     await Promise.all([...open].map((close) => close()));
     process.exit(1);
   }, LIMIT_MS);
-  await Promise.all([playing, windRoad, Object.assign(allRooms(true), { webgl: true }), allRooms(false), saves, resetting].map(part));
+  await Promise.all([playing, letters, dialogs, drinking, windRoad, Object.assign(allRooms(true), { webgl: true }), allRooms(false), saves, resetting].map(part));
   clearTimeout(timer);
   console.log(`\n------------------------------------------------------------\nResultado: ${failures ? failures + ' error(es)' : '¡Todo en orden!'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   process.exit(failures ? 1 : 0);

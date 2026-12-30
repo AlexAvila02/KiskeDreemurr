@@ -991,3 +991,11 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - Única excepción: si ya se regaron las tres macetas y no se pasó la primera frase, sigue a los 10 s para no trabar la escena.
 - Para textos nuevos: MAPA.md → "Textos". Las líneas de `flashback-scenes.js` ya no llevan cuadros mínimos.
 - Verificado: `check-project.js` (0 errores), `play-test.js` (con un control nuevo) y navegador sin errores de consola: vecino, flashback, carta, Maestro del Agua completo, macetas, tienda y capturas en los dos estilos y con botones táctiles. **No probado:** mando físico, un celular de verdad ni multijugador.
+
+## Tres pociones, se elige cuál beber en la pausa y ya no hay aviso al usarlas (Claude, 30/12, pedido del usuario) — Gemini: releé potions.js, potions.css, master-shop.js, master-shop.css, style.css, player.js, journal.js, controls.js, enemies-plus.js, save-game.js, touch-controls.js, ui-icons.js, play-test.js, MAPA.md e index.html del disco antes de guardar
+- Beber una poción ya no muestra ningún cartel: sonido, chispas y el casillero del HUD, con una rayita que se acorta mientras dura. Sin pociones, el casillero tiembla.
+- **Nuevas**, en la tienda de Arroyo: *Cura fuerte* (+2 cada 1,5 s durante 9 s, 80 monedas) y *Energizante* (tajos ×1,6 y velocidad ×1,25 durante 20 s, 60 monedas). La de cura sigue igual y es la única que se tiene al empezar.
+- **POCIÓN RÁPIDA** en el menú de pausa elige cuál bebe la tecla (R / H, LB). Se guarda con la partida; las partidas de antes conservan sus pociones.
+- El tajo dura como mucho lo que el tiempo entre tajos (`Player.SWING_FRAMES`): solo cambia con el energizante.
+- `play-test.js`: control nuevo de pociones y tienda, y las cartas y los diálogos en partes propias para que termine antes.
+- Verificado: `check-project.js` (0 errores), `play-test.js` y navegador: pausa con teclado, tienda y HUD en pixel art. **No probado:** mando físico, celulares, multijugador, ni si el energizante permite saltar algún hueco pensado para más adelante.
