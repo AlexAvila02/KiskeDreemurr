@@ -7,7 +7,7 @@
  *
  * Complementa a check-project.js (sintaxis y salas). Revisa: menú, caminar, saltar, atacar,
  * cambiar de sala, conservar el impulso al cruzar cada salida, recorrer todas las salas y los flashbacks de las cartas dibujándolos en los
- * dos estilos, trepar y bajar la sala alta, monedas, muerte, las pociones y la tienda, el jefe Terrón a golpes y con agua y viento, el planeo, leer una carta (flashback, viento y guardado), CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
+ * dos estilos, trepar y bajar la sala alta, monedas, muerte, las pociones y la tienda, las mejoras por emblemas, el jefe Terrón a golpes y con agua y viento, el planeo, leer una carta (flashback, viento y guardado), CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
  * Falla si aparece cualquier error de consola.
  *
  * No prueba: multijugador, mando, pantallas táctiles, sonido ni cómo se ve.
@@ -687,6 +687,49 @@ async function drinking({ openGame, run, check, title }) {
   check('La tienda cobra cada poción a su precio y no fía', shop.coins === 60 && shop.fuerte === 2 && shop.energia === 1 && /faltan 20/.test(shop.msg), shop);
 }
 
+// Juntar los emblemas de verdad (Ruben parado encima de cada uno), sala por sala
+async function emblems({ openGame, run, check, title }) {
+  title('Emblemas y mejoras');
+  await openGame();
+  const r = await run(`
+    document.getElementById('btn-start').click(); step(30);
+    const g = gameInstance, p = g.player, j = g.journal, q = (s) => document.querySelector('#journal-modal ' + s), all = (s) => document.querySelectorAll('#journal-modal ' + s).length;
+    const r = { start: [p.maxHp, Stamina.getCapacity(), j.slotMax('charm')], at: {}, told: {} };
+    let n = 0;
+    g.world.rooms.forEach((room, id) => (room && room.collectibles || []).forEach((c) => {
+      if (c.item !== 'emblema') return;
+      if (g.world.currentRoomIndex !== id) g.loadRoom(id, c.x - 10, c.y - 20);
+      g.enemies = []; p.dead = false; g.deathTimer = 0; p.hp = 5; p.vx = p.vy = 0; p.x = c.x - p.width / 2; p.y = c.y - p.height / 2;
+      j.tick(); n++;
+      r.told[n] = g.notification.textContent;
+      r.at[n] = [p.maxHp, p.hp, Stamina.getCapacity(), j.slotMax('charm')].join();
+      if (n === 4 || n === 12) {
+        j.selectedItem = 'emblema'; j.open();
+        r['card' + n] = [all('.gear-rank.up'), all('.gear-rank.next'), all('.gear-slot .locked'), q('#journal-subtitle').textContent];
+        j.close();
+      }
+    }));
+    r.n = n;
+    for (const [i, item] of ['brujula', 'retrato', 'farol', 'sello'].entries()) { j.save.collected['90:' + i] = item; j.toggleEquip(item); }
+    r.equipped = j.save.equipped.join();
+    j.persist(); SaveGame.saveNow();
+    return r;`);
+  check('Cada 4 emblemas, una mejora: vida, energía y un tercer recuerdo', r.start.join() === '20,1,2' && r.n === 24 &&
+    r.at[3] === '20,5,1,2' && r.at[4] === '24,24,1,2' && r.at[5] === '24,5,1,2' && r.at[8] === '24,24,1.25,2' && r.at[12] === '24,24,1.25,3' &&
+    r.at[16] === '28,28,1.25,3' && r.at[20] === '28,28,1.5,3' && r.at[24] === '36,36,1.5,3', r.at);
+  check('El aviso dice cuánto falta y qué se ganó', /3\/24 · falta 1 /.test(r.told[3]) && /Vida \+4/.test(r.told[4]) && /faltan 3/.test(r.told[5]), r.told);
+  check('El Diario muestra las ganadas, la próxima y la ranura cerrada', r.card4.join('|') === '1|1|1|EMBLEMAS 4/24 · PRÓXIMA MEJORA: 8 · VALOR 0' &&
+    r.card12.slice(0, 3).join() === '3,1,0', [r.card4, r.card12]);
+  check('Entran tres recuerdos y no cuatro', r.equipped === 'brujula,retrato,farol', r.equipped);
+  await openGame();
+  const back = await run(`document.getElementById('btn-continue').click(); step(10);
+    const p = gameInstance.player, j = gameInstance.journal;
+    const r = [p.hp, p.maxHp, Stamina.getCapacity(), j.save.equipped.length].join();
+    gameInstance.restartGame(); step(10);
+    return [r, [p.hp, p.maxHp, Stamina.getCapacity(), j.save.equipped.length].join()];`);
+  check('Siguen al CONTINUAR y se van al reiniciar', back[0] === '36,36,1.5,3' && back[1] === '20,20,1,0', back);
+}
+
 async function saves({ openGame, run, check, title }) {
   title('Guardar y CONTINUAR');
   await openGame();
@@ -789,7 +832,7 @@ async function resetting({ openGame, run, check, title }) {
     await Promise.all([...open].map((close) => close()));
     process.exit(1);
   }, LIMIT_MS);
-  await Promise.all([playing, crossing, tallRoom, letters, dialogs, drinking, windRoad, Object.assign(allRooms(true), { webgl: true }), allRooms(false), saves, resetting].map(part));
+  await Promise.all([playing, crossing, tallRoom, letters, dialogs, drinking, emblems, windRoad, Object.assign(allRooms(true), { webgl: true }), allRooms(false), saves, resetting].map(part));
   clearTimeout(timer);
   console.log(`\n------------------------------------------------------------\nResultado: ${failures ? failures + ' error(es)' : '¡Todo en orden!'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   process.exit(failures ? 1 : 0);

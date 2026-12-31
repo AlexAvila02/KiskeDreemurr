@@ -1019,3 +1019,10 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - Cómo hacer otra sala alta y qué respetar al chocar con plataformas: MAPA.md → "Salas altas y ramas que se atraviesan".
 - De paso: las piedras desaparecían al pasar de y = 1000; ahora depende del alto de la sala.
 - Verificado: `check-project.js` (0 errores), `play-test.js` (parte nueva: entrar, trepar todo, bajar por una rama, volver) y Chrome en tiempo real con teclado, sin errores de consola; capturas en los dos estilos y el mapa del reino. **No probado:** una persona jugándola (dificultad), mando, táctil, multijugador, ni viento, agua y tierra dentro del pozo.
+
+## Los Emblemas del Reino mejoran a Ruben (Claude, 31/12, pedido del usuario) — Gemini: releé journal.js, stamina.js, main.js, journal.css, style.css, play-test.js, MAPA.md e index.html del disco antes de guardar
+- Antes solo sumaban a un contador. Ahora cada 4 dan una mejora para siempre: 4 vida +4, 8 energía +25%, 12 tercer recuerdo equipado, 16 vida +4, 20 energía +25%, 24 vida +8. Al ganarla, Ruben queda con la vida llena.
+- Los valores están en `RANKS` (`journal.js`). No cambia el formato de guardado: se cuentan los emblemas, así que las partidas de antes reciben lo que ya juntaron.
+- Diario → OBJETOS: la ficha del emblema lista las mejoras; la tercera ranura de recuerdo se ve cerrada, con un 12. La barra de vida se alarga y sigue teniendo una marca cada 4 puntos.
+- Sala nueva con emblemas: suman al total del Diario, pero la última mejora sigue en 24 (agregar una fila a `RANKS` si hace falta).
+- Verificado: `check-project.js` (0 errores), `play-test.js` (parte nueva: juntar los 24, equipar tres recuerdos, CONTINUAR y reiniciar) y navegador sin errores de consola, con capturas en los dos estilos. **No probado:** una persona jugándolo (si Terrón queda fácil con más vida), mando físico, celulares ni multijugador.
