@@ -71,6 +71,14 @@ o en sus objetos (`b.lit`, `npc.lineIdx`, `room.potQuest`, `room.puddles`, muros
 objetos juntados) vuelve solo a su estado inicial con "Reiniciar juego". No hace falta
 resetearlo a mano.
 
+## Salas altas y ramas que se atraviesan
+
+- **Sala alta:** `height` mayor que 540 (ejemplo: sala 31, `levels-raices.js`). La cámara sube y baja sola. `RoomKit.ground / wall` miden para 540: en una sala alta, escribir las piezas con sus medidas. Un salto completo sube 144 px; los escalones van a unos 108.
+- Una salida pegada al costado funciona a **cualquier altura por encima** de su borde de abajo: si está en el fondo, poner un muro arriba de ella.
+- `cave: true`: fondo de gruta. `paintBackdrop(ctx, cam)`: decorado propio entre el fondo y las plataformas (el paisaje no se mueve en vertical, así que una sala alta lo necesita para que se note la subida).
+- **Rama** = `RoomKit.branch(x, y, ancho)` (`type: 'branch'`, `oneWay: true`): se cruza desde abajo y de costado, y frena solo a lo que cae desde arriba. Abajo + saltar → `player.dropDown()`. Voladores, viento y esfera de agua las cruzan; de ellas no salen pilares de Tierra.
+- **Código nuevo que choque con `getPlatforms()`:** de costado, saltear `plat.oneWay`; en vertical, saltear si `passesThrough(plat, piesAntes, vy)` (`enemies.js`).
+
 ## Guardado
 
 - **Progreso nuevo:** una entrada en `KEYS` (`js/progress.js`) y `Progress.read('algo') || { ...valores iniciales }` / `Progress.write('algo', datos)`. No usar `localStorage` directo. El borrado al reiniciar es automático; en el `onRestartGame` propio solo hay que volver las variables a su valor inicial.
@@ -110,11 +118,12 @@ Si una flecha dice "→ usa X", X tiene que cargarse antes.
 | `world.js` | ambos | Salas 0-3, biomas, colisiones; copia las salas por partida | `World` |
 | `menu-nav.js` | Claude | Navegación de menús con teclado/mando | `MenuNavigator` |
 | `bg-continuity.js` | Claude | Fondo continuo entre salas; molino con aspas del viento | `BgContinuity` |
-| `room-kit.js` | Claude | Piezas para armar salas que comparten `levels-*.js` y `abyss.js`: suelo, techo, muro, ruina, enemigos y piedras | `RoomKit { addRoom, ground, ceiling, wall, ruin, crawler, scorpion, shade, wasp, stone }` |
+| `room-kit.js` | Claude | Piezas para armar salas que comparten `levels-*.js` y `abyss.js`: suelo, techo, muro, ruina, rama, enemigos y piedras | `RoomKit { addRoom, ground, ceiling, wall, ruin, branch, crawler, scorpion, shade, wasp, stone }` |
 | `levels-expansion.js` | Claude | Salas 4-6, 8-12 y 28 (`PendingRooms`), parches a 0-3, animación de llegada por un hueco | `LevelsExpansion` |
 | `levels-torre.js` | Claude | Torre del Este: salas 16-19 (`PendingRooms`) detrás de la puerta tapiada del Salón del Trono; parche a la sala 10 (pared → `breakables` + salida a la 16) en onInit / onRestartGame | `LevelsTorre` |
 | `levels-canteras.js` | Claude | Canteras del Este: salas 20-23 (`PendingRooms`); la salida 19 → 20 está en `levels-torre.js` | — |
 | `levels-viento.js` | Claude | Camino del Maestro del Viento: 6 → 28 Cornisa → 27 Barrizal → 7 Terrón → 8 Puente; del Puente se sube a la Hondonada (11) y de ahí 30 → 29. La 26 es un rincón de la Laguna (12), sin salida. Las salas 6, 8, 11, 12 y 28 están en `levels-expansion.js`. Decorados `reeds` y `stone-basin` | — |
+| `levels-raices.js` | Claude | Pozo de las Raíces: sala 31, tres pantallas de alto, rincón al este de la sala 5 (la salida 5 → 31 está en `levels-expansion.js`). Ejemplo de sala alta | — |
 | `abyss.js` | Claude | Abismos: caer por un barranco lleva a una gruta con enemigos y un objeto (salas 13-15, `room.abyss`, `hideOnMap`); túnel de vuelta a la sala de origen (hook `onPlayerFall`). En la 13, `mothRow()`: fila de polillas quietas para cruzar rebotando con el tajo hacia abajo | `Abyss` |
 | `gear-stage.js` | Claude | Probador de la pestaña OBJETOS: Ruben con el dibujo del juego probando lo elegido (tajos al ritmo real, correr, bloquear, levantar) → usa `Player`, `TerrainArt`, `PixelArt` | `GearStage.create(drawIcon)` |
 | `journal.js` | Claude | Diario: objetos, notas leídas, estadísticas de Ruben (solo objetos equipados: arma, vestimenta, recuerdos) | `game.journal` |

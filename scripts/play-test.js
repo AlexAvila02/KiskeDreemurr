@@ -7,7 +7,7 @@
  *
  * Complementa a check-project.js (sintaxis y salas). Revisa: menú, caminar, saltar, atacar,
  * cambiar de sala, conservar el impulso al cruzar cada salida, recorrer todas las salas y los flashbacks de las cartas dibujándolos en los
- * dos estilos, monedas, muerte, las pociones y la tienda, el jefe Terrón a golpes y con agua y viento, el planeo, leer una carta (flashback, viento y guardado), CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
+ * dos estilos, trepar y bajar la sala alta, monedas, muerte, las pociones y la tienda, el jefe Terrón a golpes y con agua y viento, el planeo, leer una carta (flashback, viento y guardado), CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
  * Falla si aparece cualquier error de consola.
  *
  * No prueba: multijugador, mando, pantallas táctiles, sonido ni cómo se ve.
@@ -298,6 +298,59 @@ async function crossing({ openGame, run, check, title }) {
     g.loadRoom(1, 60, 410);
     return { tried, still: p.vx === 0 && p.vy === 0, bad };`);
   check('Al cruzar una salida sigue con la velocidad y la altura que traía', momentum.tried > 100 && momentum.still && !momentum.bad.length, momentum);
+}
+
+async function tallRoom({ openGame, run, check, title }) {
+  title('Sala alta y ramas que se atraviesan');
+  await openGame();
+  const r = await run(`
+    document.getElementById("btn-start").click(); step(30);
+    const g = gameInstance, p = g.player, K = g.keys, out = { bad: [] };
+    const tick = () => { g.update(g.STEP); p.hp = p.maxHp; };
+    const feet = () => Math.round(p.y + p.height);
+    const settle = () => { K.ArrowLeft = K.ArrowRight = K.Space = false; for (let i = 0; i < 90 && !(p.isGrounded && Math.abs(p.vx) < 0.1); i++) tick(); };
+    // Caminar en la sala 5 hasta el pozo
+    g.loadRoom(5, 1330, 410); g.enemies = []; settle();
+    K.ArrowRight = true; for (let i = 0; i < 90 && g.world.currentRoomIndex === 5; i++) tick();
+    settle(); out.enter = g.world.currentRoomIndex; g.enemies = [];
+    const room = g.world.getCurrentRoom(), at = (x, y) => room.platforms.find((q) => q.y === y && x >= q.x && x < q.x + q.w);
+    // Salta hasta la plataforma (x, y) con las teclas; si hace falta, primero va al borde
+    const hop = (x, y) => {
+      const q = at(x, y), dir = Math.sign(q.x + q.w / 2 - p.x - 12), from = p.standingOn;
+      const over = p.x + p.width > q.x + 10 && p.x < q.x + q.w - 10;
+      const steer = () => { const d = Math.max(q.x + 14, Math.min(q.x + q.w - 38, p.x)) - p.x; K.ArrowRight = d > 3; K.ArrowLeft = d < -3; };
+      if (!over) for (let i = 0; i < 120 && (dir > 0 ? p.x + p.width < from.x + from.w - 2 : p.x > from.x + 2) && !(p.x + p.width > q.x + 10 && p.x < q.x + q.w - 10); i++) { K[dir > 0 ? 'ArrowRight' : 'ArrowLeft'] = true; tick(); }
+      K.Space = true; g.doAction('jump');
+      for (let i = 0; i < 90; i++) { steer(); tick(); if (p.isGrounded) break; }
+      settle();
+      if (feet() !== y) out.bad.push([x, y, Math.round(p.x), feet()]);
+    };
+    const put = (x, y) => { p.x = x; p.y = y - p.height; p.vx = p.vy = 0; p.isGrounded = false; settle(); };
+    // Trepar del fondo a la entrada, el nicho y la repisa del este
+    put(600, 1540);
+    for (const s of [[400, 1432], [200, 1324], [150, 1216], [350, 1108], [350, 1000], [600, 892], [600, 784], [400, 676], [350, 568], [100, 460]]) hop(...s);
+    out.top = feet(); out.camTop = Math.round(g.camera.y);
+    put(100, 784); hop(400, 676);
+    put(1000, 1000); hop(600, 892);
+    // Abajo + saltar: baja una rama por vez; en piso firme salta como siempre
+    put(400, 1000); K.ArrowDown = true; g.doAction('jump'); tick(); out.falling = !p.isGrounded && p.vy > 0;
+    settle(); out.dropped = feet();
+    put(900, 1000); g.doAction('jump'); tick(); out.solid = p.vy < 0; K.ArrowDown = false; settle();
+    // Una piedra que cae en el fondo no desaparece, y la cámara llega abajo
+    put(700, 1540); for (let i = 0; i < 120; i++) tick();
+    out.camLow = Math.round(g.camera.y); out.stones = g.debrisItems.filter((d) => d.active).length;
+    // Los enemigos se quedan en lo suyo
+    g.enemies = room.spawnEnemies(); put(60, 460);
+    for (let i = 0; i < 360; i++) tick();
+    out.foes = g.enemies.map((e) => [e.alive, Math.round(e.y + e.height)]);
+    K.ArrowLeft = true; for (let i = 0; i < 60 && g.world.currentRoomIndex === 31; i++) tick();
+    settle(); out.back = g.world.currentRoomIndex;
+    return out;`);
+  check('Del Roble Viejo se entra al pozo y se vuelve', r.enter === 31 && r.back === 5, r);
+  check('Se trepa entero, de rama en rama, con saltos comunes', r.top === 460 && !r.bad.length, r);
+  check('Abajo + saltar baja una rama; en piso firme salta', r.falling && r.dropped === 1108 && r.solid, r);
+  check('La cámara acompaña, y piedras y enemigos siguen en su lugar',
+    r.camTop < 260 && r.camLow === 1080 && r.stones === 2 && r.foes.every((f) => f[0]) && r.foes[1][1] === 1000 && r.foes[3][1] === 1540, r);
 }
 
 async function letters({ openGame, run, key, check, title }) {
@@ -736,7 +789,7 @@ async function resetting({ openGame, run, check, title }) {
     await Promise.all([...open].map((close) => close()));
     process.exit(1);
   }, LIMIT_MS);
-  await Promise.all([playing, crossing, letters, dialogs, drinking, windRoad, Object.assign(allRooms(true), { webgl: true }), allRooms(false), saves, resetting].map(part));
+  await Promise.all([playing, crossing, tallRoom, letters, dialogs, drinking, windRoad, Object.assign(allRooms(true), { webgl: true }), allRooms(false), saves, resetting].map(part));
   clearTimeout(timer);
   console.log(`\n------------------------------------------------------------\nResultado: ${failures ? failures + ' error(es)' : '¡Todo en orden!'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   process.exit(failures ? 1 : 0);

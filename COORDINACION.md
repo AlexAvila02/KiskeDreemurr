@@ -1012,3 +1012,10 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - Se ven las pociones que se tienen y la equipada, aunque quede en 0. La cantidad y la elección las sigue guardando `Potions`, no el diario.
 - El Diario es 24 px más alto y las casillas de la mochila miden 46 px para que entre el bolsillo nuevo.
 - Verificado: `check-project.js` (0 errores), `play-test.js` y navegador: teclado, doble clic, mando simulado y capturas en los dos estilos. **No probado:** mando físico, celulares ni multijugador.
+
+## Primera sala alta y ramas que se atraviesan (Claude, 31/12, pedido del usuario) — Gemini: releé enemies.js, player.js, main.js, world.js, room-kit.js, terrain-art.js, levels-expansion.js, wind-pull.js, water-power.js, coop-elements.js, coins.js, play-test.js, AGENTS.md, MAPA.md e index.html del disco antes de guardar
+- **Sala 31, Pozo de las Raíces** (`js/levels-raices.js`, nuevo): tres pantallas de alto, al este de las Raíces del Roble Viejo (5), pasando el muro de raíces. Se baja y se vuelve trepando; dos emblemas. Es opcional: no cambia el camino principal.
+- **Ramas** (`RoomKit.branch`): se atraviesan desde abajo; Abajo + saltar baja. En piso firme, Abajo + saltar sigue siendo un salto.
+- Cómo hacer otra sala alta y qué respetar al chocar con plataformas: MAPA.md → "Salas altas y ramas que se atraviesan".
+- De paso: las piedras desaparecían al pasar de y = 1000; ahora depende del alto de la sala.
+- Verificado: `check-project.js` (0 errores), `play-test.js` (parte nueva: entrar, trepar todo, bajar por una rama, volver) y Chrome en tiempo real con teclado, sin errores de consola; capturas en los dos estilos y el mapa del reino. **No probado:** una persona jugándola (dificultad), mando, táctil, multijugador, ni viento, agua y tierra dentro del pozo.
