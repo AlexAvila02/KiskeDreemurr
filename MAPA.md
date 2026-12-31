@@ -96,7 +96,7 @@ resetearlo a mano.
 ## Pruebas
 
 - `node scripts/check-project.js`: sintaxis y salas, al instante. Después de cada edición.
-- `node scripts/play-test.js` (~25 s, hasta cinco navegadores a la vez): juega solo en Chrome o Edge sin ventana: moverse, pelear, cambiar de sala, dibujar todas las salas y los flashbacks en los dos estilos, morir, leer una carta, vencer a Terrón a golpes y con agua y viento, planear, abrir los caminos de los poderes, cruzar los peligros, guardar, partidas viejas y reiniciar. Correrla antes de subir cambios en `js/`. No cubre multijugador, mando, táctil, sonido ni cómo se ve. Si se agrega una función importante, sumarle su control ahí.
+- `node scripts/play-test.js` (~25 s, hasta cinco navegadores a la vez): juega solo en Chrome o Edge sin ventana: moverse, pelear, cambiar de sala, dibujar todas las salas y los flashbacks en los dos estilos, morir, leer una carta, vencer a Terrón a golpes y con agua y viento, planear, abrir los caminos de los poderes, cruzar los peligros, vencer a los enemigos que piden ingenio, guardar, partidas viejas y reiniciar. Correrla antes de subir cambios en `js/`. No cubre multijugador, mando, táctil, sonido ni cómo se ve. Si se agrega una función importante, sumarle su control ahí.
 
 ## Archivos (en el orden de carga de `index.html`)
 
@@ -112,6 +112,7 @@ Si una flecha dice "→ usa X", X tiene que cargarse antes.
 | `terrain-art.js` | Claude | Suelo, plataformas y muros pintados por zona; pasto que dobla el viento | `TerrainArt` |
 | `enemies.js` | ambos | Escarabajo, polilla, piedras arrojables | clases |
 | `enemies-plus.js` | Claude | Avispa (dash), alacrán (picadura venenosa) y veneno de Ruben | `WaspEnemy`, `ScorpionEnemy`, `window.Poison` · hooks `onAfterUpdate`, `onRenderWorld`, `onRestartGame` |
+| `enemies-wit.js` | Claude | Enemigos que piden ingenio: escudero (el viento le saca el escudo), sapo (su cascote se devuelve) y armadura vacía (se rearma). `RoomKit.shield / frog / armor`. Un enemigo que resiste el viento define `onWind(fuente) → true`; `harmless` = no lastima por contacto; `drawMargin` = aire para dibujarlo | `ShieldEnemy`, `FrogEnemy`, `ArmorEnemy`, `WoodShield` · hooks `onAfterPlayerUpdate`, `onRoomLoad`, `onRenderWorld` |
 | `boss-terron.js` | Claude | Jefe Terrón (sala 7): ataques, barro, raíces que cierran las salidas y barra de vida. `heavy` = el viento y la tierra no lo mueven, `onWater(vx, vy)` = el agua lo ablanda, `harmless` = tocarlo no lastima (también en multijugador). Otro jefe puede usar las mismas tres. Vencido: Progress `viento` → `boss` · usa `WindPull.bands/forceFrom/strongestAt`, `SoundKit` | `TerronBoss`, `Terron.isDefeated() / boss() / fighting()` |
 | `controls.js` | Gemini | Teclas reasignables y menú de controles | `ControlsManager` |
 | `player.js` | ambos | Ruben: física, salto regulable, ataque, pose de viento/agua | `Player` |

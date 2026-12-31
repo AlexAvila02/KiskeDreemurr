@@ -1042,3 +1042,10 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - Para otra sala: `RoomKit.crumble / mover` y `room.spikes`; medidas y cuidados en el encabezado de `js/hazards.js`.
 - `play-test.js` abre hasta cinco navegadores a la vez en lugar de uno por parte: con catorce la PC se atascaba y la prueba se cortaba.
 - Verificado: `check-project.js` (0 errores), `play-test.js` (parte nueva: cruzar esas salas sin poderes ni daño, casi todas de ida y de vuelta) y navegador sin errores de consola, con capturas en los dos estilos. **No probado:** una persona jugándolo (dificultad), mando físico, celulares ni multijugador (cada jugador ve las plataformas móviles y los pisos flojos según su propio reloj).
+
+## Tres enemigos que piden ingenio (Claude, 31/12, pedido del usuario) — Gemini: releé world.js, room-kit.js, los levels-*.js, wind-pull.js, main.js, check-project.js, play-test.js, MAPA.md e index.html del disco antes de guardar
+- **Escudero** (salas 3, 6, 9, 20 y 29): para de frente la espada y las piedras. El viento le arranca el escudo, que después se levanta y se tira. También se le pega por la espalda, desde arriba o mojado.
+- **Sapo** (5, 26, 27 y 31): escupe un cascote en arco (3 de vida); con la espada o soplando vuelve y lo vence.
+- **Armadura vacía** (castillo: 9, 10, 16, 18 y 19): duerme como un adorno, despierta de cerca y da un mazazo (5). Vencida queda en pedazos 4 segundos y se rearma con 30 de vida si no se la remata (espada, piedra o viento).
+- Reemplazan a escarabajos que ya estaban; solo se sumó uno, el sapo de la 5. Todo en `js/enemies-wit.js`.
+- Verificado: `check-project.js` (0 errores), `play-test.js` completo (parte nueva `wits`: cada forma de vencerlos con las teclas, la copia que ve el invitado, y que ninguno se cae en sus salas) y capturas en los dos estilos sin errores de consola. **No probado:** una persona jugándolo (dificultad), cómo suenan, mando físico, celulares ni una partida multijugador real.

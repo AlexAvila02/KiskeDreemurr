@@ -7,7 +7,7 @@
  *
  * Complementa a check-project.js (sintaxis y salas). Revisa: menú, caminar, saltar, atacar,
  * cambiar de sala, conservar el impulso al cruzar cada salida, recorrer todas las salas y los flashbacks de las cartas dibujándolos en los
- * dos estilos, trepar y bajar la sala alta, monedas, muerte, las pociones y la tienda, las mejoras por emblemas, los caminos que abren el viento, el agua y la tierra, los pisos flojos, plataformas móviles y pinches, el jefe Terrón a golpes y con agua y viento, el planeo, leer una carta (flashback, viento y guardado), CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
+ * dos estilos, trepar y bajar la sala alta, monedas, muerte, las pociones y la tienda, las mejoras por emblemas, los caminos que abren el viento, el agua y la tierra, los pisos flojos, plataformas móviles y pinches, los enemigos que piden ingenio, el jefe Terrón a golpes y con agua y viento, el planeo, leer una carta (flashback, viento y guardado), CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
  * Falla si aparece cualquier error de consola.
  *
  * No prueba: multijugador, mando, pantallas táctiles, sonido ni cómo se ve.
@@ -929,6 +929,91 @@ async function hazards({ openGame, run, check, title }) {
   check('Lastiman a un enemigo que cae encima, y ninguna patrulla los pisa', thorns.foe && thorns.safe.every((s) => s === true), thorns);
 }
 
+async function wits({ openGame, run, check, title }) {
+  title('Escudero, sapo y armadura');
+  await openGame();
+  const HELP = `
+    const g = gameInstance, p = g.player, K = new Proxy({}, { set: (_, k, v) => { g.keys[k] = v; return true; } });
+    const tick = (n = 1) => { for (let i = 0; i < n; i++) { g.isPaused = false; g.update(g.STEP); } };
+    // Salón del Trono vacío, con Ruben en x y un solo enemigo
+    const arena = (x, e, f = 1) => { g.respawning = true; g.loadRoom(10, x, 422); g.respawning = false; g.enemies = []; g.debrisItems = []; p.hp = p.maxHp; p.invulnerableTimer = 0; p.swingFrames = 0; p.vx = 0; g.keys = {}; tick(12); p.x = x; p.facing = f; g.enemies = [e]; return e; };
+    const hit = () => { g.doAction('attack'); tick(34); };
+    const blow = (dir, n) => { K[dir] = true; K.KeyF = true; tick(n); g.keys = {}; tick(8); };
+    const shots = () => FrogShots.pool.filter((s) => s.on);`;
+  const sh = await run(`${HELP}
+    document.getElementById('btn-start').click(); step(30);
+    g.journal.save.notes['1:0'] = true; tick(5);
+    const r = {}, make = (x, f) => { const e = new ShieldEnemy(x, 436, 0); e.facing = f; e.speed = e.chaseSpeed = 0; return e; };
+    let e = arena(640, make(690, -1)); hit(); r.front = [e.hp, e.shield];
+    e = arena(640, make(690, 1)); hit(); r.back = e.hp;
+    e = arena(696, make(690, -1)); p.y = 350; p.isGrounded = false; p.vy = 3; for (let i = 0; i < 30 && e.hp === 30; i++) { K.ArrowDown = true; if (e.y - p.y < 75) g.doAction('attack'); tick(); } r.above = [e.hp, p.vy < 0]; g.keys = {};
+    e = arena(500, make(690, -1)); g.debrisItems = [new ThrowableDebris(505, 440)]; g.doAction('grab'); tick(3); g.doAction('grab'); tick(40); r.stone = [e.hp, g.debrisItems.filter((d) => d.active).length];
+    // Con Ruben a la espalda tarda en darse vuelta, pero se da
+    e = arena(640, new ShieldEnemy(700, 436, 100)); e.facing = 1; let n = 0; for (; n < 90 && e.facing === 1; n++) { p.x = e.x - 90; tick(); } r.turns = n;
+    // El viento le saca el escudo sin llevárselo a él; después sí lo atrapa
+    for (const [k, dir] of [['push', 'ArrowUp'], ['pull', 'ArrowDown']]) {
+      e = arena(560, make(760, -1)); const x0 = e.x; let lost = 0;
+      K[dir] = true; K.KeyF = true; for (n = 0; n < 160 && !lost; n++) { Stamina.refill && Stamina.refill(); tick(); if (!e.shield) lost = n; } const held = Math.round(Math.abs(e.x - x0)); tick(60);
+      r[k] = [lost, held, k === 'pull' ? !!e.__wind : e.x > x0 + 20, g.debrisItems.filter((d) => d instanceof WoodShield).length]; g.keys = {}; tick(5);
+    }
+    e = arena(640, make(690, -1)); WindPull.stun(e, 100, 0, 0); hit(); r.wet = e.hp;
+    // El escudo se levanta y se tira
+    e = arena(640, make(690, -1)); e.disarm(-1); e.shield = false; tick(40); const s = g.debrisItems[0]; p.x = s.x; p.facing = 1; e.x = p.x + 310; e.grace = 0; tick(2); g.doAction('grab'); tick(3); r.held = p.carriedItem === s; g.doAction('grab'); tick(40); r.thrown = e.hp;
+    e = arena(640, make(690, 1)); for (let i = 0; i < 2; i++) { hit(); p.x = e.x - 50; e.facing = 1; } r.dead = [e.alive, g.debrisItems.length];
+    return r;`);
+  check('El escudo para de frente; por la espalda, desde arriba y mojado no', sh.front.join() === '30,true' && sh.back === 15 && sh.above.join() === '15,true' && sh.stone.join() === '30,0' && sh.wet === 15 && sh.turns >= 38 && sh.turns < 60, sh);
+  check('El viento le arranca el escudo, y el escudo se levanta y se tira', [sh.push, sh.pull].every((q) => q[0] > 5 && q[0] < 90 && q[1] < 6 && q[2] && q[3] === 1) && sh.held && sh.thrown === 5 && sh.dead.join() === 'false,1', sh);
+
+  const fr = await run(`${HELP}
+    const r = {}, wait = (e, n = 260) => { let i = 0; for (; i < n && !shots().length; i++) tick(); return i; };
+    let e = arena(560, new FrogEnemy(860, 434)); r.waits = wait(e); for (let i = 0; i < 120 && shots().length; i++) tick(); r.hurt = [p.maxHp - p.hp, e.hp];
+    // Con la espada vuelve, de lejos y de cerca, por arriba y de frente
+    r.sword = [260, 340, 420, 150].map((d) => { e = arena(860 - d, new FrogEnemy(860, 434)); wait(e); for (let i = 0; i < 120 && shots().length && !shots()[0].back; i++) { if (shots()[0].x - p.x < 66) g.doAction('attack'); tick(); } const back = shots().length; for (let i = 0; i < 120 && shots().length; i++) tick(); return [back, p.maxHp - p.hp, e.alive].join(); });
+    e = arena(1160, new FrogEnemy(860, 434), -1); wait(e); K.ArrowUp = true; K.KeyF = true; for (let i = 0; i < 150 && shots().length; i++) tick(); r.wind = [p.maxHp - p.hp, e.alive]; g.keys = {};
+    // El escudero también para un cascote devuelto
+    e = arena(560, new ShieldEnemy(760, 436, 0)); e.facing = -1; e.speed = e.chaseSpeed = 0; const s = FrogShots.fire({ mouthX: () => 650, mouthY: () => 445 }, 5, 0); s.g = 0; s.back = true; tick(30); r.shield = [e.hp, s.on];
+    // Muy cerca salta para atrás; sin piso atrás se queda; no escupe a través de un muro
+    e = arena(800, new FrogEnemy(860, 434)); const x0 = e.x; tick(40); r.hop = Math.round(e.x - x0) > 20 && e.alive;
+    e = arena(560, new FrogEnemy(860, 434)); g.world.getCurrentRoom().platforms.push({ x: 700, y: 300, w: 20, h: 160, type: 'ruins' }); r.wall = wait(e) === 260; g.world.getCurrentRoom().platforms.pop();
+    e = arena(560, new FrogEnemy(860, 434)); wait(e); g.loadRoom(9, 60, 410); r.clear = shots().length === 0;
+    return r;`);
+  check('El cascote del sapo lastima, y con la espada o soplando vuelve y lo vence', fr.waits > 60 && fr.waits < 200 && fr.hurt.join() === '3,25' && fr.sword.every((s) => s === '1,0,false') && fr.wind.join() === '0,false' && fr.shield.join() === '30,false', fr);
+  check('El sapo salta para atrás, no escupe paredes y no quedan cascotes al cambiar de sala', fr.hop && fr.wall && fr.clear, fr);
+
+  const ar = await run(`${HELP}
+    const r = {}, till = (e, st, n = 400) => { let i = 0; for (; i < n && e.state !== st; i++) tick(); return i; };
+    const make = (x = 700) => new ArmorEnemy(x, 414, 100);
+    let e = arena(400, make()); tick(200); r.sleeps = [e.state, e.x]; p.x = e.x - 60; tick(10); r.wakes = e.state; p.x = e.x; tick(10); r.soft = p.maxHp - p.hp;
+    e = arena(650, make()); till(e, 'slam'); tick(12); r.slam = p.maxHp - p.hp;
+    e = arena(650, make()); till(e, 'lift'); tick(8); K.ArrowLeft = true; tick(34); g.keys = {}; r.dodge = p.maxHp - p.hp;
+    const drop = () => { e = arena(664, make()); let n = 0; for (; n < 8 && e.state !== 'heap'; n++) { p.x = e.x - 34; p.invulnerableTimer = 90; hit(); } return n; };
+    const coins = Coins.total; r.hits = drop(); r.heap = [e.state, e.alive, e.height, Math.round(e.y + e.height)]; p.x = 300; tick(6); r.unpaid = Coins.total === coins;
+    r.again = till(e, 'walk'); r.risen = [e.hp, e.height, Math.round(e.y + e.height), e.alive];
+    drop(); tick(20); p.x = e.x - 34; hit(); r.dead = e.alive; tick(3); r.paid = Coins.total > coins;
+    drop(); p.x = e.x - 110; p.facing = 1; tick(20); K.ArrowUp = true; K.KeyF = true; for (let i = 0; i < 160 && e.alive; i++) tick(); g.keys = {}; r.blown = e.alive;
+    e = arena(500, make()); e.setState('walk'); const x0 = e.x; K.ArrowDown = true; K.KeyF = true; tick(50); r.heavy = !e.__wind; g.keys = {};
+    return r;`);
+  check('La armadura duerme sin molestar, despierta y su mazazo se esquiva', ar.sleeps.join() === 'sleep,700' && ar.wakes === 'wake' && ar.soft === 0 && ar.slam === 5 && ar.dodge === 0, ar);
+  check('Vencida se desarma y se vuelve a armar; en pedazos la vencen la espada o el viento', ar.hits === 3 && ar.heap.join() === 'heap,true,24,460' && ar.unpaid && ar.again > 200 && ar.risen.join() === '30,46,460,true' && !ar.dead && ar.paid && !ar.blown && ar.heavy, ar);
+
+  // Copia del invitado del multijugador: solo recibe lo que manda netState()
+  const net = await run(`${HELP}
+    const r = {}, wire = (a, b) => b.applyNetState(JSON.parse(JSON.stringify(a.netState())));
+    let a = arena(560, new FrogEnemy(860, 434)), b = new FrogEnemy(860, 434); wire(a, b); let most = 0; for (let i = 0; i < 200; i++) { tick(); b.facing = a.facing; if (i % 3 === 0) wire(a, b); b.update(g.world, WitKit.NOBODY); most = Math.max(most, shots().length); } r.frog = [most, a.shotN === b.shotN];
+    a = arena(560, new ShieldEnemy(760, 436, 0)); b = new ShieldEnemy(760, 436, 0); wire(a, b); a.disarm(1); wire(a, b); b.update(g.world, WitKit.NOBODY); r.shield = [a.shield, b.shield];
+    const late = new ShieldEnemy(760, 436, 0), d = g.debrisItems.length; wire(a, late); r.late = [late.shield, g.debrisItems.length === d];
+    a = arena(650, new ArmorEnemy(700, 414, 100)); b = new ArmorEnemy(700, 414, 100); const seen = new Set(); r.same = true;
+    for (let i = 0; i < 900; i++) { p.invulnerableTimer = 9; p.x = a.x - 34; if (i === 200) { a.hp = 0; a.die(); } tick(); wire(a, b); b.x = a.x; b.y = a.y; b.facing = a.facing; b.update(g.world, WitKit.NOBODY); seen.add(b.state); if (a.state !== b.state || a.height !== b.height) r.same = false; } r.seen = seen.size;
+    // Cada estado se dibuja en los dos estilos
+    for (const on of [true, false]) { PixelArt.setEnabled(on); for (const st of ArmorEnemy.STATES) { a = arena(560, new ArmorEnemy(700, 414, 100)); a.setState(st); g.render(); } for (const st of ['sit', 'gulp', 'spit']) { a = arena(560, new FrogEnemy(860, 434)); a.state = st; a.puff = 0.7; FrogShots.fire(a, -2, 0); g.render(); } a = arena(560, new ShieldEnemy(700, 436, 0)); a.disarm(1); g.render(); for (const k of [ShieldEnemy, FrogEnemy, ArmorEnemy]) { a = arena(560, new k(700, 400)); a.hp = 0; if (a.setState) a.setState('heap'); a.die(); a.dyingTimer = 12; g.render(); } }
+    PixelArt.setEnabled(true);
+    // En sus salas nadie se cae ni se muere solo
+    r.rooms = []; g.world.rooms.forEach((q, id) => { const l = q && q.spawnEnemies ? q.spawnEnemies() : []; if (!l.some((e) => e instanceof ShieldEnemy || e instanceof FrogEnemy || e instanceof ArmorEnemy)) return; g.respawning = true; g.loadRoom(id, 60, 422); g.respawning = false; g.enemies = l; const f = Math.round(p.y); for (let i = 0; i < 700; i++) { for (const e of l) e.update(g.world, WitKit.NOBODY); } r.rooms.push([id, l.every((e) => e.alive)].join(':')); });
+    return r;`);
+  check('En multijugador el invitado ve lo mismo que el anfitrión', net.frog[0] >= 2 && net.frog[1] && net.shield.join() === 'false,false' && net.late.join() === 'false,true' && net.same && net.seen >= 7, net);
+  check('En sus salas ninguno se cae ni se muere solo', net.rooms.length >= 13 && net.rooms.every((s) => s.endsWith('true')), net);
+}
+
 async function saves({ openGame, run, check, title }) {
   title('Guardar y CONTINUAR');
   await openGame();
@@ -1032,7 +1117,7 @@ async function resetting({ openGame, run, check, title }) {
     process.exit(1);
   }, LIMIT_MS);
   // De a pocas a la vez, las más largas primero: con un navegador por parte la PC se atasca
-  const queue = [Object.assign(allRooms(true), { webgl: true }), dialogs, windRoad, crossing, drinking, allRooms(false), saves, powerPaths, hazards, emblems, resetting, playing, letters, tallRoom];
+  const queue = [Object.assign(allRooms(true), { webgl: true }), dialogs, windRoad, crossing, drinking, allRooms(false), saves, powerPaths, hazards, wits, emblems, resetting, playing, letters, tallRoom];
   const worker = async () => { while (queue.length) await part(queue.shift()); };
   await Promise.all(Array.from({ length: AT_ONCE }, worker));
   clearTimeout(timer);
