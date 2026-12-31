@@ -1035,3 +1035,10 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - Emblemas: de 24 a 28. Mejora nueva en 28: daño +20% (`RANKS`).
 - Cómo poner corrientes y compuertas en otra sala: encabezado de `js/power-paths.js`. El guardado suma una clave propia (`caminos`); los formatos de antes no cambian.
 - Verificado: `check-project.js` (0 errores), `play-test.js` (parte nueva: sin el poder no se llega, con el poder sí, CONTINUAR y reiniciar) y navegador sin errores de consola, con capturas en los dos estilos y el mapa. **No probado:** una persona jugándolo, mando físico, celulares ni multijugador (cada jugador guarda su propia reja).
+
+## Pisos flojos, plataformas móviles y pinches (Claude, 31/12, pedido del usuario) — Gemini: releé room-kit.js, terrain-art.js, levels-expansion.js, levels-torre.js, levels-canteras.js, play-test.js, MAPA.md e index.html del disco antes de guardar
+- **Piso flojo:** tiembla al pisarlo, se cae y vuelve a los 2,5 s. **Plataforma móvil:** lleva a Ruben; los puntitos muestran su recorrido. **Pinches:** 4 de vida y rebote hacia afuera; el tajo hacia abajo rebota en ellos y también lastiman a los enemigos.
+- Dónde: Claro de las Luciérnagas (4), Puente (8), Galería (16), Escalera (18), Adarve (20), Terrazas (22) y Cornisa (28). En la 16 y la 22 los fosos se ensancharon: ya no se pasan de un solo salto. Se corrieron algunas ruinas, enemigos y piedras para hacer lugar.
+- Para otra sala: `RoomKit.crumble / mover` y `room.spikes`; medidas y cuidados en el encabezado de `js/hazards.js`.
+- `play-test.js` abre hasta cinco navegadores a la vez en lugar de uno por parte: con catorce la PC se atascaba y la prueba se cortaba.
+- Verificado: `check-project.js` (0 errores), `play-test.js` (parte nueva: cruzar esas salas sin poderes ni daño, casi todas de ida y de vuelta) y navegador sin errores de consola, con capturas en los dos estilos. **No probado:** una persona jugándolo (dificultad), mando físico, celulares ni multijugador (cada jugador ve las plataformas móviles y los pisos flojos según su propio reloj).

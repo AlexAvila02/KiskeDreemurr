@@ -7,7 +7,7 @@
  *
  * Complementa a check-project.js (sintaxis y salas). Revisa: menú, caminar, saltar, atacar,
  * cambiar de sala, conservar el impulso al cruzar cada salida, recorrer todas las salas y los flashbacks de las cartas dibujándolos en los
- * dos estilos, trepar y bajar la sala alta, monedas, muerte, las pociones y la tienda, las mejoras por emblemas, los caminos que abren el viento, el agua y la tierra, el jefe Terrón a golpes y con agua y viento, el planeo, leer una carta (flashback, viento y guardado), CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
+ * dos estilos, trepar y bajar la sala alta, monedas, muerte, las pociones y la tienda, las mejoras por emblemas, los caminos que abren el viento, el agua y la tierra, los pisos flojos, plataformas móviles y pinches, el jefe Terrón a golpes y con agua y viento, el planeo, leer una carta (flashback, viento y guardado), CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
  * Falla si aparece cualquier error de consola.
  *
  * No prueba: multijugador, mando, pantallas táctiles, sonido ni cómo se ve.
@@ -23,6 +23,7 @@ const { pathToFileURL } = require('url');
 
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const LIMIT_MS = 90000;
+const AT_ONCE = Math.max(2, Math.min(5, Math.floor(os.cpus().length / 3)));   // navegadores abiertos a la vez
 
 const BROWSERS = [
   process.env.CHROME_PATH,
@@ -832,6 +833,102 @@ async function powerPaths({ openGame, run, check, title }) {
   check('La armería sigue abierta al CONTINUAR y se cierra al reiniciar', kept.join() === 'false,true', kept);
 }
 
+// Pisos flojos, plataformas móviles y pinches (js/hazards.js), con las teclas y sin ningún poder
+async function hazards({ openGame, run, check, title }) {
+  title('Peligros de las salas');
+  await openGame();
+  const HELP = `
+    const g = gameInstance, p = g.player, K = new Proxy({}, { set: (_, k, v) => { g.keys[k] = v; return true; } });
+    const feet = () => Math.round(p.y + p.height), room = () => g.world.getCurrentRoom(), here = () => g.world.currentRoomIndex;
+    const tick = () => { g.isPaused = false; g.update(g.STEP); };
+    const settle = () => { g.keys = {}; for (let i = 0; i < 60 && !(p.isGrounded && Math.abs(p.vx) < 0.1); i++) tick(); };
+    const go = (id, x, floor) => { g.respawning = true; g.loadRoom(id, x, floor - 38); g.respawning = false; g.enemies = []; p.hp = p.maxHp; p.invulnerableTimer = 0; g.keys = {}; tick(); for (let i = 0; i < 20 && !p.isGrounded; i++) tick(); };
+    const piece = (x) => room().platforms.find((q) => (q.x0 === undefined ? q.x : q.x0) === x && q.y > 25);
+    // Corre hasta el borde y salta a la pieza q. Si se mueve, espera a que esté cerca
+    const hop = (q) => {
+      const from = p.standingOn, id = here();
+      if (!q || !from) return false;      // ya se había caído
+      const dir = Math.sign(q.x + q.w / 2 - p.x - 12);
+      const gap = () => (dir > 0 ? q.x - p.x - 24 : p.x - q.x - q.w);
+      const edge = () => (gap() < 60 && gap() > 0) || (dir > 0 ? from.x + from.w - p.x - 24 : p.x - from.x) < 10;
+      for (let i = 0; i < 700 && !(edge() && gap() < 110 && q.y > feet() - 125); i++) {
+        K.ArrowRight = dir > 0 && !edge(); K.ArrowLeft = dir < 0 && !edge();
+        tick();
+      }
+      K.Space = true; g.doAction('jump');
+      for (let i = 0; i < 90; i++) {
+        const d = Math.max(q.x + 34, Math.min(q.x + q.w - 34, p.x + 12)) - p.x - 12; K.ArrowRight = d > 5; K.ArrowLeft = d < -5;
+        tick();
+        if (i > 4 && p.isGrounded) break;
+      }
+      g.keys = {};
+      return p.isGrounded && here() === id && p.standingOn !== from;   // también vale una ruina de más arriba
+    };
+    const cross = (id, x, floor, path) => { go(id, x, floor); const bad = path.filter((n) => !hop(piece(n))); return [bad.join(), here(), p.hp === p.maxHp].join('/'); };`;
+  const crossed = await run(`${HELP}
+    document.getElementById('btn-start').click(); step(30);
+    const r = {};
+    r.go22 = cross(22, 60, 460, [525, 640, 740]); r.lift = cross(22, 1000, 460, [1140, 1310]);
+    r.back22 = [cross(22, 1340, 460, [1140, 660 + 80]), cross(22, 760, 460, [640, 525, 0])];
+    r.go28 = cross(28, 60, 460, [440, 640, 780, 1030, 1230, 1400, 1560]); r.back28 = cross(28, 1700, 460, [1400, 1230, 1030, 780, 640, 440, 0]);
+    r.go16 = cross(16, 1240, 460, [1330, 1580]); r.back16 = cross(16, 1620, 460, [1330, 780]);
+    r.stairs = cross(18, 200, 460, [250, 430, 250, 460, 680, 880, 1060]); r.top = feet();
+    r.emblem22 = cross(22, 745, 460, [800, 940, 780]); r.emblemTop = feet();
+    r.go4 = cross(4, 1000, 460, [1195, 1300]);
+    return r;`);
+  const clean = (s, id) => s === `/${id}/true`;
+  check('Las salas con peligros se cruzan sin poderes y sin un rasguño, de ida y de vuelta', clean(crossed.go22, 22) && clean(crossed.lift, 22) && crossed.back22.every((s) => clean(s, 22)) &&
+    clean(crossed.go28, 28) && clean(crossed.back28, 28) && clean(crossed.go16, 16) && clean(crossed.back16, 16) && clean(crossed.go4, 4) && clean(crossed.stairs, 18) && crossed.top === 140 && crossed.emblemTop === 170, crossed);
+
+  const slab = await run(`${HELP}
+    const r = {};
+    go(18, 470, 300); const c = piece(430);
+    r.on = p.standingOn === c;
+    let n = 0; for (; n < 120 && p.isGrounded; n++) tick();
+    r.falls = n; r.gone = !room().platforms.includes(c);
+    for (n = 0; n < 60 && !p.isGrounded; n++) tick(); r.floor = feet();
+    // Parado justo donde vuelve: espera a que se corra
+    for (let i = 0; i < 160; i++) { p.x = 470; p.y = 290; p.vy = 0; tick(); } r.waits = !room().platforms.includes(c);
+    p.x = 700; for (let i = 0; i < 4; i++) tick(); r.back = room().platforms.includes(c);
+    go(18, 470, 300); for (let i = 0; i < 50; i++) tick(); g.loadRoom(19, 200, 410); g.loadRoom(18, 200, 410); r.reenter = room().platforms.includes(c);
+    // La plataforma móvil lleva a Ruben quieto de punta a punta, y con Abajo + saltar se baja
+    go(28, 820, 400); const m = piece(780); let lo = 1e9, hi = 0, off = 0; const dx = p.x - m.x;
+    for (let i = 0; i < 260; i++) { tick(); lo = Math.min(lo, p.x); hi = Math.max(hi, p.x); if (p.standingOn !== m || Math.abs(p.x - m.x - dx) > 0.01) off++; }
+    r.ride = [Math.round(hi - lo), off];
+    go(22, 1170, 420); const l = piece(1140); lo = 1e9; hi = 0; off = 0;
+    for (let i = 0; i < 260; i++) { tick(); lo = Math.min(lo, p.y); hi = Math.max(hi, p.y); if (p.standingOn !== l) off++; }
+    r.lift = [Math.round(hi - lo), off];
+    r.drop = [20, 80, 140, 200].map((k) => { go(22, 1170, 420); for (let i = 0; i < k; i++) tick(); K.ArrowDown = true; g.doAction('jump'); for (let i = 0; i < 12; i++) tick(); g.keys = {}; return p.y + 38 > l.y + 14; });
+    return r;`);
+  check('El piso flojo tiembla, se cae y vuelve, nunca encima de Ruben', slab.on && slab.falls >= 34 && slab.falls <= 40 && slab.gone && slab.floor === 460 && slab.waits && slab.back && slab.reenter, slab);
+  check('Las plataformas móviles llevan a Ruben y se puede bajar de ellas', slab.ride.join() === '120,0' && slab.lift.join() === '130,0' && slab.drop.every(Boolean), slab);
+
+  const thorns = await run(`${HELP}
+    const r = {};
+    go(20, 810, 460); K.ArrowRight = true; let hits = 0, hp = p.hp;
+    for (let i = 0; i < 40; i++) { tick(); if (p.hp < hp) { hits++; hp = p.hp; g.keys = {}; } }
+    settle(); r.hurt = [hits, p.maxHp - p.hp, p.x + 12 < 876];
+    // Los de todas las salas se saltan de los dos lados
+    r.jumped = [];
+    g.world.rooms.forEach((q, id) => ((q && q.spikes) || []).forEach((s) => [1, -1].forEach((dir) => {
+      go(id, dir > 0 ? s.x - 100 : s.x + s.w + 76, 460);
+      const far = () => (dir > 0 ? s.x - p.x - 24 : p.x - s.x - s.w);
+      K[dir > 0 ? 'ArrowRight' : 'ArrowLeft'] = true; for (let i = 0; i < 60 && far() > 22; i++) tick();
+      K.Space = true; g.doAction('jump'); for (let i = 0; i < 60; i++) { tick(); if (i > 4 && p.isGrounded) break; }
+      r.jumped.push(p.hp === p.maxHp && here() === id && (dir > 0 ? p.x > s.x + s.w : p.x + 24 < s.x));
+    })));
+    // Tajo hacia abajo: rebota sin lastimarse
+    go(20, 780, 460); p.x = 900; p.y = 310; p.vy = 4; p.isGrounded = false; let up = false;
+    for (let i = 0; i < 40 && !up; i++) { K.ArrowDown = true; if (p.y > 350) g.doAction('attack'); tick(); if (p.vy < -5) up = true; }
+    r.pogo = [up, p.hp === p.maxHp, p.swingDY]; g.keys = {};
+    // Un enemigo que cae encima se lastima, y las patrullas no los pisan solas
+    r.safe = [8, 16, 20].map((id) => { go(id, 60, 460); g.enemies = room().spawnEnemies(); const h = g.enemies.map((e) => e.hp); for (let i = 0; i < 700; i++) { p.hp = p.maxHp; p.x = 60; tick(); if (here() !== id) return 'salio'; } return g.enemies.every((e, i) => e.hp === h[i]); });
+    go(20, 60, 460); const e = new CrawlerEnemy(900, 436, 20), h = e.hp; g.enemies = [e]; for (let i = 0; i < 10; i++) tick(); r.foe = e.hp < h;
+    return r;`);
+  check('Los pinches lastiman una vez y rebotan; se saltan, y el tajo hacia abajo rebota', thorns.hurt.join() === '1,4,true' && thorns.jumped.length === 6 && thorns.jumped.every(Boolean) && thorns.pogo.every(Boolean), thorns);
+  check('Lastiman a un enemigo que cae encima, y ninguna patrulla los pisa', thorns.foe && thorns.safe.every((s) => s === true), thorns);
+}
+
 async function saves({ openGame, run, check, title }) {
   title('Guardar y CONTINUAR');
   await openGame();
@@ -934,7 +1031,10 @@ async function resetting({ openGame, run, check, title }) {
     await Promise.all([...open].map((close) => close()));
     process.exit(1);
   }, LIMIT_MS);
-  await Promise.all([playing, crossing, tallRoom, letters, dialogs, drinking, emblems, powerPaths, windRoad, Object.assign(allRooms(true), { webgl: true }), allRooms(false), saves, resetting].map(part));
+  // De a pocas a la vez, las más largas primero: con un navegador por parte la PC se atasca
+  const queue = [Object.assign(allRooms(true), { webgl: true }), dialogs, windRoad, crossing, drinking, allRooms(false), saves, powerPaths, hazards, emblems, resetting, playing, letters, tallRoom];
+  const worker = async () => { while (queue.length) await part(queue.shift()); };
+  await Promise.all(Array.from({ length: AT_ONCE }, worker));
   clearTimeout(timer);
   console.log(`\n------------------------------------------------------------\nResultado: ${failures ? failures + ' error(es)' : '¡Todo en orden!'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   process.exit(failures ? 1 : 0);
