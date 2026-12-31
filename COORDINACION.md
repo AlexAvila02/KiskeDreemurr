@@ -1026,3 +1026,12 @@ Sin cambios de comportamiento: el código de cada función se movió **tal cual*
 - Diario → OBJETOS: la ficha del emblema lista las mejoras; la tercera ranura de recuerdo se ve cerrada, con un 12. La barra de vida se alarga y sigue teniendo una marca cada 4 puntos.
 - Sala nueva con emblemas: suman al total del Diario, pero la última mejora sigue en 24 (agregar una fila a `RANKS` si hace falta).
 - Verificado: `check-project.js` (0 errores), `play-test.js` (parte nueva: juntar los 24, equipar tres recuerdos, CONTINUAR y reiniciar) y navegador sin errores de consola, con capturas en los dos estilos. **No probado:** una persona jugándolo (si Terrón queda fácil con más vida), mando físico, celulares ni multijugador.
+
+## Caminos que se abren con los poderes (Claude, 31/12, pedido del usuario) — Gemini: releé world.js, levels-expansion.js, wind-glide.js, player.js, journal.js, terrain-art.js, progress.js, play-test.js, MAPA.md e index.html del disco antes de guardar
+- Tres lugares de salas viejas que se ven desde la primera visita y se alcanzan volviendo con un poder. Todos opcionales: no cambian el camino principal.
+  - **Viento:** corriente de aire en el Bosque de los Susurros (3). Planeando se sube a la sala nueva **32, Copas de los Susurros**: dos emblemas y la **Pluma de Halcón** (amuleto, velocidad +20%).
+  - **Agua:** armería en las Murallas del Castillo (9). Una bola de agua en la rueda abre la reja para siempre: un emblema y la **Espada del Rey** (arma, daño +35%).
+  - **Tierra:** repisa alta en la primera pradera (0), con un emblema. Hace falta un pilar.
+- Emblemas: de 24 a 28. Mejora nueva en 28: daño +20% (`RANKS`).
+- Cómo poner corrientes y compuertas en otra sala: encabezado de `js/power-paths.js`. El guardado suma una clave propia (`caminos`); los formatos de antes no cambian.
+- Verificado: `check-project.js` (0 errores), `play-test.js` (parte nueva: sin el poder no se llega, con el poder sí, CONTINUAR y reiniciar) y navegador sin errores de consola, con capturas en los dos estilos y el mapa. **No probado:** una persona jugándolo, mando físico, celulares ni multijugador (cada jugador guarda su propia reja).

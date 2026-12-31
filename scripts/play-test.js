@@ -7,7 +7,7 @@
  *
  * Complementa a check-project.js (sintaxis y salas). Revisa: menú, caminar, saltar, atacar,
  * cambiar de sala, conservar el impulso al cruzar cada salida, recorrer todas las salas y los flashbacks de las cartas dibujándolos en los
- * dos estilos, trepar y bajar la sala alta, monedas, muerte, las pociones y la tienda, las mejoras por emblemas, el jefe Terrón a golpes y con agua y viento, el planeo, leer una carta (flashback, viento y guardado), CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
+ * dos estilos, trepar y bajar la sala alta, monedas, muerte, las pociones y la tienda, las mejoras por emblemas, los caminos que abren el viento, el agua y la tierra, el jefe Terrón a golpes y con agua y viento, el planeo, leer una carta (flashback, viento y guardado), CONTINUAR, partidas guardadas viejas y que "Reiniciar juego" borre todo.
  * Falla si aparece cualquier error de consola.
  *
  * No prueba: multijugador, mando, pantallas táctiles, sonido ni cómo se ve.
@@ -701,6 +701,8 @@ async function emblems({ openGame, run, check, title }) {
       if (g.world.currentRoomIndex !== id) g.loadRoom(id, c.x - 10, c.y - 20);
       g.enemies = []; p.dead = false; g.deathTimer = 0; p.hp = 5; p.vx = p.vy = 0; p.x = c.x - p.width / 2; p.y = c.y - p.height / 2;
       j.tick(); n++;
+      if (n === 27) r.dmg = [j.statMult('dmg')];
+      if (n === 28) r.dmg.push(j.statMult('dmg'));
       r.told[n] = g.notification.textContent;
       r.at[n] = [p.maxHp, p.hp, Stamina.getCapacity(), j.slotMax('charm')].join();
       if (n === 4 || n === 12) {
@@ -714,11 +716,11 @@ async function emblems({ openGame, run, check, title }) {
     r.equipped = j.save.equipped.join();
     j.persist(); SaveGame.saveNow();
     return r;`);
-  check('Cada 4 emblemas, una mejora: vida, energía y un tercer recuerdo', r.start.join() === '20,1,2' && r.n === 24 &&
+  check('Cada 4 emblemas, una mejora: vida, energía y un tercer recuerdo', r.start.join() === '20,1,2' && r.n === 28 &&
     r.at[3] === '20,5,1,2' && r.at[4] === '24,24,1,2' && r.at[5] === '24,5,1,2' && r.at[8] === '24,24,1.25,2' && r.at[12] === '24,24,1.25,3' &&
-    r.at[16] === '28,28,1.25,3' && r.at[20] === '28,28,1.5,3' && r.at[24] === '36,36,1.5,3', r.at);
-  check('El aviso dice cuánto falta y qué se ganó', /3\/24 · falta 1 /.test(r.told[3]) && /Vida \+4/.test(r.told[4]) && /faltan 3/.test(r.told[5]), r.told);
-  check('El Diario muestra las ganadas, la próxima y la ranura cerrada', r.card4.join('|') === '1|1|1|EMBLEMAS 4/24 · PRÓXIMA MEJORA: 8 · VALOR 0' &&
+    r.at[16] === '28,28,1.25,3' && r.at[20] === '28,28,1.5,3' && r.at[24] === '36,36,1.5,3' && r.dmg.join() === '1,1.2', [r.at, r.dmg]);
+  check('El aviso dice cuánto falta y qué se ganó', /3\/28 · falta 1 /.test(r.told[3]) && /Vida \+4/.test(r.told[4]) && /faltan 3/.test(r.told[5]), r.told);
+  check('El Diario muestra las ganadas, la próxima y la ranura cerrada', r.card4.join('|') === '1|1|1|EMBLEMAS 4/28 · PRÓXIMA MEJORA: 8 · VALOR 0' &&
     r.card12.slice(0, 3).join() === '3,1,0', [r.card4, r.card12]);
   check('Entran tres recuerdos y no cuatro', r.equipped === 'brujula,retrato,farol', r.equipped);
   await openGame();
@@ -728,6 +730,106 @@ async function emblems({ openGame, run, check, title }) {
     gameInstance.restartGame(); step(10);
     return [r, [p.hp, p.maxHp, Stamina.getCapacity(), j.save.equipped.length].join()];`);
   check('Siguen al CONTINUAR y se van al reiniciar', back[0] === '36,36,1.5,3' && back[1] === '20,20,1,0', back);
+}
+
+// Lugares de salas viejas a los que se vuelve con un poder (js/power-paths.js), con las teclas
+async function powerPaths({ openGame, run, check, title }) {
+  title('Caminos que abren los poderes');
+  await openGame();
+  const HELP = `
+    // (aprender un poder o cambiar de sala reemplaza g.keys: se escribe siempre en el actual)
+    const g = gameInstance, p = g.player, K = new Proxy({}, { set: (_, k, v) => { g.keys[k] = v; return true; } });
+    const feet = () => Math.round(p.y + p.height), here = () => g.world.currentRoomIndex;
+    const tick = () => { g.isPaused = false; p.hp = p.maxHp; Stamina.refill(); g.update(g.STEP); };
+    const let_go = () => { g.keys = {}; };
+    const settle = () => { let_go(); for (let i = 0; i < 200 && !(p.isGrounded && Math.abs(p.vx) < 0.1); i++) tick(); };
+    const go = (room, x, floor) => { g.respawning = true; g.loadRoom(room, x, floor - 38); g.respawning = false; g.enemies = []; settle(); };
+    const steer = (x) => { K.ArrowRight = p.x + 12 < x - 4; K.ArrowLeft = p.x + 12 > x + 4; };
+    // Salta hacia x, vuelve a apretar en el aire y sigue así. Si hay corriente en rise, primero sube por ella
+    const fly = (x, rise) => {
+      const from = here(), base = p.standingOn, dir = Math.sign((rise || x) - p.x - 12);
+      if (rise !== undefined && base) for (let i = 0; i < 150 && (dir > 0 ? p.x + 24 < base.x + base.w - 4 : p.x > base.x + 4); i++) { steer(rise); tick(); }
+      K.Space = true; g.doAction('jump');
+      let up = rise === undefined, top = feet();
+      for (let i = 0; i < 900 && here() === from; i++) {
+        if (i === 18) K.Space = false;
+        if (i === 20) { K.Space = true; g.doAction('jump'); }
+        const u = PowerPaths.updraftAt(p);
+        if (rise !== undefined && u && p.y + 19 < u.y + 40) up = true;
+        steer(up ? x : rise); tick(); top = Math.min(top, feet());
+        if (i > 25 && p.isGrounded) break;
+      }
+      settle(); return top;
+    };`;
+  const air = await run(`${HELP}
+    document.getElementById('btn-start').click(); step(30);
+    const r = {};
+    go(3, 1098, 460); r.before = [fly(1110), here()];
+    Progress.write('tarjetas', { wind: true, water: true, guide: true, earth: true });
+    WindGlide.learn(g);
+    go(3, 1098, 460); fly(1110); r.up = [here(), feet(), Math.round(p.x)]; g.enemies = [];
+    fly(275, 485); r.back = [here(), feet(), Math.round(p.x)];
+    fly(700, 485); r.mid = [here(), feet(), Math.round(p.x)];
+    fly(1250, 1045); r.nest = [here(), feet(), Math.round(p.x)];
+    fly(1685, 1480); r.end = [here(), feet(), Math.round(p.x)];
+    r.items = Object.keys(g.journal.save.collected).filter((k) => k.startsWith('32:')).length;
+    K.ArrowLeft = true; for (let i = 0; i < 200 && here() === 32; i++) tick();
+    settle(); r.fall = [here(), p.dead, feet()];
+    return r;`);
+  check('Corriente del bosque: sin planear no sube; planeando se llega a las copas, a sus tres premios y se vuelve cayendo',
+    air.before[0] > 300 && air.before[1] === 3 && air.up[0] === 32 && air.up[1] === 460 && air.back[1] === 190 && air.mid[1] === 210 && air.nest[1] === 150 &&
+    air.end[1] === 330 && air.items === 3 && air.fall.join() === '3,false,460', air);
+
+  const water = await run(`${HELP}
+    const r = { hits: [] };
+    const walk = () => { go(9, 1520, 210); K.ArrowRight = true; for (let i = 0; i < 90; i++) tick(); const x = Math.round(p.x); settle(); return x; };
+    r.shut = walk(); r.got = Object.keys(g.journal.save.collected).filter((k) => k.startsWith('9:')).length;
+    WaterControl.learn(g);
+    const toss = (x, deg) => {
+      go(9, x, 270); Aim.touch(deg * Math.PI / 180);
+      for (let i = 0; i < 70; i++) { K.KeyF = true; tick(); }
+      K.KeyF = false; for (let i = 0; i < 100; i++) tick();
+      Aim.touch(null);
+      return PowerPaths.isOpen(9);
+    };
+    r.wrong = toss(1340, -150);
+    for (const deg of [-55, -50, -45, -40, -35, -30]) if (toss(1380, deg)) { r.hits.push(deg); break; }
+    for (let i = 0; i < 60; i++) tick();
+    r.open = walk();
+    r.items = Object.values(g.journal.save.collected).includes('espadon');
+    r.emblem = g.world.rooms[9].collectibles[3].collected;
+    r.saved = localStorage.getItem('ruben_caminos_v1');
+    g.journal.toggleEquip('espadon'); tick(); g.render(); r.sword = p.gear.weapon;
+    return r;`);
+  check('Armería: la reja frena a Ruben, el agua en la rueda la abre y se saca la espada',
+    water.shut <= 1536 && water.shut > 1520 && !water.wrong && water.hits.length === 1 && water.open > 1640 && water.items && water.emblem && water.sword === 'espadon', water);
+
+  const earth = await run(`${HELP}
+    const r = { best: 999 };
+    // Sin pilar: saltos hacia la repisa desde todos los puntos de las dos ruinas vecinas
+    const ledge = () => g.world.rooms[0].collectibles[2].collected;
+    for (const [a, b, y] of [[480, 606, 290], [720, 876, 350], [970, 1106, 270]]) for (let x = a; x <= b; x += 14) for (const wait of [0, 12]) {
+      go(0, x, y); K.Space = true; g.doAction('jump');
+      for (let i = 0; i < 90; i++) { if (i >= wait) steer(700); tick(); r.best = Math.min(r.best, feet()); if (i > 5 && p.isGrounded) break; }
+      let_go(); if (feet() === 110) r.cheat = [x, y];
+    }
+    r.before = !!ledge();
+    EarthPower.learn(g);
+    go(0, 500, 290); p.facing = 1; g.doAction('earth'); for (let i = 0; i < 60; i++) tick();
+    const pl = EarthPower.pillars.find((q) => q.state);
+    r.pillar = pl && [pl.x, pl.y];
+    const cx = pl ? pl.x + 28 : 600;
+    K.Space = true; g.doAction('jump'); for (let i = 0; i < 90; i++) { steer(cx); tick(); if (i > 5 && p.isGrounded) break; } settle(); r.on = feet();
+    K.Space = true; g.doAction('jump'); for (let i = 0; i < 90; i++) { steer(690); tick(); if (i > 5 && p.isGrounded) break; } settle(); r.top = feet();
+    r.after = !!ledge(); SaveGame.saveNow();
+    return r;`);
+  check('Repisa de la pradera: saltando no se llega; con un pilar sí', !earth.before && !earth.cheat && earth.on < 290 && earth.top === 110 && earth.after, earth);
+
+  await openGame();
+  const kept = await run(`document.getElementById('btn-continue').click(); step(10);
+    const g = gameInstance, gate = () => { g.loadRoom(9, 1100, 410); return g.world.getCurrentRoom().platforms.some((q) => q.type === 'gate'); };
+    const r = [gate()]; g.restartGame(); step(10); r.push(gate()); return r;`);
+  check('La armería sigue abierta al CONTINUAR y se cierra al reiniciar', kept.join() === 'false,true', kept);
 }
 
 async function saves({ openGame, run, check, title }) {
@@ -832,7 +934,7 @@ async function resetting({ openGame, run, check, title }) {
     await Promise.all([...open].map((close) => close()));
     process.exit(1);
   }, LIMIT_MS);
-  await Promise.all([playing, crossing, tallRoom, letters, dialogs, drinking, emblems, windRoad, Object.assign(allRooms(true), { webgl: true }), allRooms(false), saves, resetting].map(part));
+  await Promise.all([playing, crossing, tallRoom, letters, dialogs, drinking, emblems, powerPaths, windRoad, Object.assign(allRooms(true), { webgl: true }), allRooms(false), saves, resetting].map(part));
   clearTimeout(timer);
   console.log(`\n------------------------------------------------------------\nResultado: ${failures ? failures + ' error(es)' : '¡Todo en orden!'} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   process.exit(failures ? 1 : 0);
